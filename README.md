@@ -1,0 +1,28 @@
+# Chord Listener
+
+Cris's own chord listener (first version, 15 Dec 2026).
+
+- Live page (Claude artifact): https://claude.ai/artifact/KAZz5q2U2y8hTZMKUNNLHH
+- chord-listener.html is the whole app in one file. core.js is the detection code on its own (also inside the HTML).
+
+## What it does
+- Hears major, minor, 7, m7 and maj7 chords; shows the likely key (and its relative major/minor).
+- Spelling: sharps everywhere except Bb and Eb.
+- Builds a chart split into sections; repeated progressions get "(repeat)" / "(repeat, x3)", shown as a bold :|.
+- Tap any chord to fix it by ear: sus, add, 6, 9, dim, aug, slash bass, or type it.
+- Save chart -> stored in the artifact's database collection "charts" (each doc carries a ready-made `songFinder` entry).
+- Copy for Song Finder -> a JSON entry in master/songs.json format (acts "O", with a "Not confirmed:" note so it lands on the Still-to-check list).
+
+## Getting charts into Crispy's Song Finder
+Ask Claude: "add my new listener charts to the Song Finder". Claude reads the `charts` collection
+(db_list on artifact slug 931a845c-d4b9-46ba-85f2-555d810cfb54), adds each `songFinder` entry to master/songs.json,
+rebuilds and republishes the Song Finder, then sets the chart's status to "added".
+
+## Mic vs recordings
+Claude's artifact viewer blocks the microphone. Inside the artifact, record the song with Voice Memos and use
+"Open a recording". For true live listening, host chord-listener.html on its own https address and set LIVE_URL in it.
+Screen recordings of Apple Music come out silent (DRM), so record the speaker instead.
+
+## Live link
+https://crispiandean.github.io/chord-listener/ (GitHub Pages, this repo's main branch). Open it in Safari on the phone and allow the microphone.
+Charts saved here stay on the phone; use "Copy for Song Finder" and paste into Claude, or open the Claude artifact to save to the shared list.
