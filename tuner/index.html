@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07090c">
+<title>Stage tuner</title>
+<meta name="claude:search" content="A dark, full-screen guitar and bass tuner that listens through the microphone. It shows the nearest note, a needle for how many cents sharp or flat you are, and lights up green when the string is in tune. It picks the string automatically and has presets for standard, Drop D, half-step down, and 4 and 5 string bass, with an adjustable A4 reference pitch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a;--off:#ff5a4e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+header h1{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:0;flex:1}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;max-width:62vw}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 16px;gap:6px}
+#stage{position:relative;width:min(100%,560px);display:flex;flex-direction:column;align-items:center;border-radius:28px;padding:18px 10px 14px;transition:background .25s,box-shadow .25s}
+#stage.tuned{background:radial-gradient(circle at 50% 70%,rgba(62,224,122,.22),transparent 70%);box-shadow:0 0 0 2px rgba(62,224,122,.5) inset}
+svg{width:100%;height:auto;display:block;overflow:visible}
+#note{font:700 clamp(110px,34vw,190px)/.9 "Barlow Condensed",sans-serif;margin-top:-12px;display:flex;align-items:flex-start;transition:color .2s}
+#note sup{font-size:.42em;margin-top:.08em}
+#note sub{font-size:.28em;color:var(--dim);align-self:flex-end;margin-bottom:.12em;margin-left:.04em}
+#cents{font:600 22px/1 Inter,sans-serif;color:var(--dim);font-variant-numeric:tabular-nums;height:26px}
+#hint{color:var(--dim);font-size:15px;height:22px;text-align:center}
+.tuned #note,.tuned #cents{color:var(--ok)}
+#strings{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 16px 4px}
+#strings button{min-width:52px;font:700 22px/1 "Barlow Condensed",sans-serif;border-radius:999px;padding:0 10px}
+#strings button small{font:500 11px Inter,sans-serif;color:var(--dim);display:block;margin-top:2px}
+#strings button.hit{border-color:var(--warm);color:var(--warm)}
+#strings button.hit.ok{border-color:var(--ok);color:var(--ok);background:rgba(62,224,122,.1)}
+#strings button.lock{background:var(--warm);color:#140a02;border-color:var(--warm)}
+#strings button.lock small{color:#140a02}
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 14px;flex-wrap:wrap}
+.ref{display:flex;align-items:center;gap:6px}
+.ref span{font-variant-numeric:tabular-nums;min-width:86px;text-align:center;font-weight:600}
+.ref button{width:44px;padding:0;font-size:22px}
+#mode{font-size:14px;color:var(--dim)}
+#start{position:fixed;inset:0;background:rgba(7,9,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;z-index:5}
+#start[hidden]{display:none}
+#start h2{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:0}
+#start p{color:var(--dim);max-width:34ch;margin:0}
+#go{background:var(--warm);color:#140a02;border:0;font-weight:700;font-size:20px;min-height:60px;padding:0 36px;border-radius:999px}
+#err{color:var(--off);max-width:36ch}
+#err a{color:var(--warm)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Stage tuner</h1>
+ <select id="preset" aria-label="Tuning"></select>
+</header>
+
+<main>
+ <div id="stage">
+  <svg id="dial" viewBox="0 0 300 165" aria-hidden="true">
+   <g id="ticks"></g>
+   <text x="18" y="160" fill="#7d8794" font-size="22" font-family="Inter">♭</text>
+   <text x="270" y="160" fill="#7d8794" font-size="22" font-family="Inter">♯</text>
+   <g id="needle" style="transform-origin:150px 155px;transition:transform .09s linear">
+    <line x1="150" y1="155" x2="150" y2="22" stroke="#ff8a3d" stroke-width="4" stroke-linecap="round"/>
+   </g>
+   <circle cx="150" cy="155" r="8" fill="#eef1f4"/>
+  </svg>
+  <div id="note" aria-live="polite">–</div>
+  <div id="cents"></div>
+ </div>
+ <div id="hint">Pluck a string</div>
+</main>
+
+<div id="strings" role="group" aria-label="Strings"></div>
+
+<footer>
+ <div class="ref" aria-label="Reference pitch">
+  <button id="refDown" aria-label="Lower reference">−</button>
+  <span id="refVal">A = 440 Hz</span>
+  <button id="refUp" aria-label="Raise reference">+</button>
+ </div>
+ <div id="mode">Auto string</div>
+</footer>
+
+<div id="start">
+ <h2>Stage tuner</h2>
+ <p>Tap start and allow the microphone. The screen stays dark and readable on stage.</p>
+ <button id="go">Start tuning</button>
+ <div id="err"></div>
+</div>
+
+<script>
+{
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLATS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+// strings listed low to high as MIDI numbers
+const PRESETS=[
+ {id:'std',name:'Guitar · Standard',m:[40,45,50,55,59,64]},
+ {id:'dropd',name:'Guitar · Drop D',m:[38,45,50,55,59,64]},
+ {id:'half',name:'Guitar · Half-step down',m:[39,44,49,54,58,63],flat:true},
+ {id:'bass4',name:'Bass · 4 string',m:[28,33,38,43]},
+ {id:'bass5',name:'Bass · 5 string',m:[23,28,33,38,43]},
+ {id:'chrom',name:'Chromatic',m:[]}
+];
+const store={get(k,d){try{const v=localStorage.getItem('tuner.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tuner.'+k,JSON.stringify(v))}catch(e){}}};
+
+let ref=store.get('ref',440), presetId=store.get('preset','std'), locked=null;
+const $=id=>document.getElementById(id);
+const sel=$('preset'), stage=$('stage'), noteEl=$('note'), centsEl=$('cents'), hint=$('hint'), needle=$('needle'), strEl=$('strings');
+
+sel.innerHTML=PRESETS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+if(!PRESETS.find(p=>p.id===presetId))presetId='std';
+sel.value=presetId;
+const preset=()=>PRESETS.find(p=>p.id===presetId);
+const nm=(m,flat)=>(flat?FLATS:NAMES)[((m%12)+12)%12];
+const oct=m=>Math.floor(m/12)-1;
+const freqOf=m=>ref*Math.pow(2,(m-69)/12);
+
+// dial ticks from -50 to +50 cents, mapped to -60..60 degrees
+const ticks=[];
+for(let c=-50;c<=50;c+=5){
+ const a=(c*1.2-90)*Math.PI/180, big=c%25===0, r1=big?112:120, r2=133;
+ const col=Math.abs(c)<=5?'#3ee07a':(big?'#eef1f4':'#3a434e');
+ ticks.push(`<line x1="${150+r1*Math.cos(a)}" y1="${155+r1*Math.sin(a)}" x2="${150+r2*Math.cos(a)}" y2="${155+r2*Math.sin(a)}" stroke="${col}" stroke-width="${big?3:2}" stroke-linecap="round"/>`);
+}
+$('ticks').innerHTML=ticks.join('');
+
+function drawStrings(){
+ const p=preset();
+ strEl.innerHTML=p.m.map((m,i)=>`<button data-i="${i}" class="${locked===i?'lock':''}">${nm(m,p.flat)}<small>${p.m.length-i}</small></button>`).join('');
+ strEl.style.display=p.m.length?'flex':'none';
+ $('mode').textContent=!p.m.length?'Chromatic':(locked==null?'Auto string':'String '+(p.m.length-locked)+' locked');
+}
+strEl.addEventListener('click',e=>{
+ const b=e.target.closest('button'); if(!b)return;
+ const i=+b.dataset.i; locked=locked===i?null:i; drawStrings();
+});
+sel.addEventListener('change',()=>{presetId=sel.value;store.set('preset',presetId);locked=null;drawStrings();});
+function showRef(){$('refVal').textContent=`A = ${ref} Hz`}
+$('refDown').onclick=()=>{ref=Math.max(415,ref-1);store.set('ref',ref);showRef()};
+$('refUp').onclick=()=>{ref=Math.min(466,ref+1);store.set('ref',ref);showRef()};
+showRef();drawStrings();
+
+// YIN pitch detection
+let yinBuf;
+function yin(buf,sr){
+ const half=buf.length>>1;
+ const tauMin=Math.floor(sr/1400), tauMax=Math.min(half,Math.floor(sr/27));
+ if(!yinBuf||yinBuf.length!==tauMax+1)yinBuf=new Float32Array(tauMax+1);
+ const d=yinBuf; d[0]=1;
+ let sum=0;
+ for(let t=1;t<=tauMax;t++){
+  let s=0;
+  for(let i=0;i<half;i++){const x=buf[i]-buf[i+t];s+=x*x}
+  sum+=s; d[t]=sum?s*t/sum:1;
+ }
+ let tau=-1;
+ for(let t=tauMin;t<tauMax;t++){
+  if(d[t]<0.12){while(t+1<tauMax&&d[t+1]<d[t])t++;tau=t;break}
+ }
+ if(tau<0)return null;
+ // parabolic interpolation
+ const a=d[tau-1],b=d[tau],c=d[tau+1]??b;
+ const den=a+c-2*b;
+ const shift=den?(a-c)/(2*den):0;
+ return {f:sr/(tau+shift),clarity:1-b};
+}
+
+let ctx,an,buf,hist=[],quiet=0,inTune=0,frame=0;
+function tick(){
+ if(frame++&1){requestAnimationFrame(tick);return}
+ an.getFloatTimeDomainData(buf);
+ let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+ const r=rms>0.006?yin(buf,ctx.sampleRate):null;
+ if(r&&r.f>25&&r.f<1400){
+  quiet=0;
+  hist.push(r.f);if(hist.length>5)hist.shift();
+  const f=[...hist].sort((x,y)=>x-y)[hist.length>>1];
+  // drop readings far from the running median (octave slips)
+  if(Math.abs(1200*Math.log2(r.f/f))<60)update(f);
+ }else if(++quiet>15){idle()}
+ requestAnimationFrame(tick);
+}
+
+function update(f){
+ const p=preset();
+ const midiF=69+12*Math.log2(f/ref);
+ let target, label, flat=p.flat, strI=-1;
+ if(p.m.length){
+  if(locked!=null){strI=locked}
+  else{let best=1e9;p.m.forEach((m,i)=>{const dd=Math.abs(midiF-m);if(dd<best){best=dd;strI=i}})}
+  target=p.m[strI];
+  // far from any string: fall back to nearest chromatic note
+  if(locked==null&&Math.abs(midiF-target)>1.5){target=Math.round(midiF);strI=-1}
+ }else target=Math.round(midiF);
+ const cents=(midiF-target)*100;
+ const shown=Math.max(-50,Math.min(50,cents));
+ needle.style.transform=`rotate(${shown*1.2}deg)`;
+ noteEl.innerHTML=`${nm(target,flat).replace(/[#b]$/,'')}${/[#b]$/.test(nm(target,flat))?`<sup>${nm(target,flat).endsWith('#')?'♯':'♭'}</sup>`:''}<sub>${oct(target)}</sub>`;
+ const c=Math.round(cents);
+ centsEl.textContent=`${c>0?'+':''}${c} cents · ${f.toFixed(1)} Hz`;
+ const ok=Math.abs(cents)<=4;
+ inTune=ok?inTune+1:0;
+ const tuned=inTune>=3;
+ stage.classList.toggle('tuned',tuned);
+ hint.textContent=tuned?'In tune':(Math.abs(cents)>50?(cents>0?'Way sharp, tune down':'Way flat, tune up'):(cents>0?'Sharp, tune down':'Flat, tune up'));
+ [...strEl.children].forEach((b,i)=>{b.classList.toggle('hit',i===strI);b.classList.toggle('ok',i===strI&&tuned)});
+}
+function idle(){
+ hist=[];inTune=0;stage.classList.remove('tuned');
+ needle.style.transform='rotate(0deg)';
+ hint.textContent='Pluck a string';
+ [...strEl.children].forEach(b=>b.classList.remove('hit','ok'));
+}
+
+async function start(){
+ const err=$('err');err.textContent='';
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  const AC=window.AudioContext||window.webkitAudioContext;
+  ctx=new AC();
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  await ctx.resume();
+  const src=ctx.createMediaStreamSource(stream);
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=22;
+  an=ctx.createAnalyser();an.fftSize=4096;
+  src.connect(hp);hp.connect(an);
+  buf=new Float32Array(an.fftSize);
+  $('start').hidden=true;
+  try{await navigator.wakeLock?.request('screen')}catch(e){}
+  document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{await ctx.resume();await navigator.wakeLock?.request('screen')}catch(e){}}});
+  tick();
+ }catch(e){
+  err.textContent='The microphone was blocked, so the tuner can\'t hear anything. If you allowed it, this viewer may not pass the mic through to the page.';
+ }
+}
+$('go').addEventListener('click',start);
+}
+</script>
+</body>
+</html>

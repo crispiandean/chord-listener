@@ -26,3 +26,6 @@ Screen recordings of Apple Music come out silent (DRM), so record the speaker in
 ## Live link
 https://crispiandean.github.io/chord-listener/ (GitHub Pages, this repo's main branch). Open it in Safari on the phone and allow the microphone.
 Charts saved here stay on the phone; use "Copy for Song Finder" and paste into Claude, or open the Claude artifact to save to the shared list.
+
+## Stage tuner
+A separate guitar and bass tuner lives in tuner/: https://crispiandean.github.io/chord-listener/tuner/ (open in Safari and allow the microphone).
