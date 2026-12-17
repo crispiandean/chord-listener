@@ -127,7 +127,19 @@ var Core = (function () {
     segs = cleanSegs(segs, opts.minDur || 0.45);
     var sum = new Float64Array(12);
     sm.forEach(function (fr) { if (fr.e > floor) { var n = Math.hypot.apply(null, fr.c) || 1; for (var p = 0; p < 12; p++) sum[p] += fr.c[p] / n; } });
-    return { segs: segs, key: key(sum, segs), chroma: sum };
+    // onset envelope for tempo (1024-pt frames, hop 256)
+    var M = 1024, h2 = 256, w2 = new Float64Array(M), r2 = new Float64Array(M), i2 = new Float64Array(M), prevL = new Float64Array(M / 2), env = [];
+    for (i = 0; i < M; i++) w2[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / M);
+    for (o = 0; o + M <= n2; o += h2) {
+      for (i = 0; i < M; i++) { r2[i] = x[o + i] * w2[i]; i2[i] = 0; }
+      fft(r2, i2);
+      var fl = 0;
+      for (i = 1; i < M / 2; i++) { var lg = Math.log(1 + 100 * Math.hypot(r2[i], i2[i])); if (lg > prevL[i]) fl += lg - prevL[i]; prevL[i] = lg; }
+      env.push(fl);
+      if (opts.onProgress && env.length % 400 === 0) { opts.onProgress(0.9 + 0.1 * o / n2); await new Promise(function (r) { setTimeout(r, 0); }); }
+    }
+    var tp = tempo(env, sr2 / h2);
+    return { segs: segs, key: key(sum, segs), chroma: sum, tempo: tp };
   }
 
   // Viterbi over chord states plus a no-chord state (index S). null frame = silence.
@@ -185,6 +197,78 @@ var Core = (function () {
       if (l && !s.sec && name(l) === name(s) && s.t0 - l.t1 < 1.5) l.t1 = s.t1; else out.push(s);
     });
     return out;
+  }
+
+  // ---- tempo and beats ----
+  // env: onset strength per frame, fps: frames per second. Returns {bpm, beats:[sec]} or null
+  function tempo(env, fps, lo, hi) {
+    lo = lo || 62; hi = hi || 190;
+    var n = env.length; if (n < fps * 6) return null;
+    var e = new Float64Array(n), m = 0, i;
+    for (i = 0; i < n; i++) m += env[i]; m /= n;
+    for (i = 0; i < n; i++) e[i] = Math.max(0, env[i] - m);
+    function ac(lag) { var L = Math.floor(lag), f = lag - L, s = 0; for (var k = 0; k + L + 1 < n; k++) s += e[k] * (e[k + L] * (1 - f) + e[k + L + 1] * f); return s / (n - L); }
+    var best = null;
+    for (var b = lo; b <= hi; b += 0.5) {
+      var lag = fps * 60 / b, w = Math.exp(-0.5 * Math.pow(Math.log2(b / 115) / 0.9, 2));
+      var sc = w * (ac(lag) + 0.5 * ac(2 * lag) + 0.25 * ac(4 * lag));
+      if (!best || sc > best.sc) best = { bpm: b, sc: sc, lag: lag };
+    }
+    if (!best || best.sc <= 0) return null;
+    for (var b2 = best.bpm - 0.5; b2 <= best.bpm + 0.5; b2 += 0.05) { var l2 = fps * 60 / b2, s2 = ac(l2) + 0.5 * ac(2 * l2) + 0.25 * ac(4 * l2) + 0.2 * ac(8 * l2) + 0.1 * ac(16 * l2); if (!best.r || s2 > best.r) { best.r = s2; best.fine = b2; } }
+    best.lag = fps * 60 / best.fine;
+    // refine phase
+    var lagF = best.lag, bo = 0, bs = -1;
+    for (var o = 0; o < lagF; o++) { var s = 0; for (var t = o; t < n; t += lagF) { var k2 = Math.round(t); s += e[k2] || 0; } if (s > bs) { bs = s; bo = o; } }
+    var beats = []; for (t = bo; t < n; t += lagF) beats.push(+(t / fps).toFixed(3));
+    return { bpm: +best.fine.toFixed(2), beats: beats };
+  }
+  // pick which beat of the bar is the downbeat: the one most chord changes land on.
+  // Returns {bpm, beat0 (sec of a downbeat), per}
+  function grid(tp, changes, per) {
+    per = per || 4; if (!tp) return null;
+    var bt = tp.beats, cnt = new Array(per).fill(0), sp = 60 / tp.bpm;
+    changes.forEach(function (t) { var k = Math.round((t - bt[0]) / sp); if (Math.abs(bt[0] + k * sp - t) < sp * 0.45) cnt[((k % per) + per) % per]++; });
+    var p = 0; for (var i = 1; i < per; i++) if (cnt[i] > cnt[p]) p = i;
+    return { bpm: tp.bpm, beat0: +(bt[0] + p * sp).toFixed(3), per: per };
+  }
+  // lay chords on a bar grid. chords: [{name,t0,t1,i}] sorted. g: {bpm,beat0,per}
+  // Returns bars [{n, t0, slots:[{beat, name, i}]}] where slots hold chord changes (beat 0 always filled)
+  function bars(chords, g) {
+    if (!chords.length || !g || !g.bpm) return [];
+    var sp = 60 / g.bpm, bl = sp * g.per;
+    var b0 = Math.floor((chords[0].t0 - g.beat0 + sp * 0.5) / bl), end = chords[chords.length - 1].t1 || chords[chords.length - 1].t0 + bl;
+    var out = [], ci = 0;
+    for (var b = b0; g.beat0 + b * bl < end - sp * 0.5; b++) {
+      var bar = { n: out.length + 1, t0: g.beat0 + b * bl, slots: [] };
+      for (var k = 0; k < g.per; k++) {
+        var bt = bar.t0 + k * sp;
+        while (ci + 1 < chords.length && chords[ci + 1].t0 <= bt + sp * 0.5) ci++;
+        var c = chords[ci], last = bar.slots[bar.slots.length - 1];
+        if (c.t0 > bt + sp * 0.5) continue; // before first chord
+        if (!last || last.i !== c.i) bar.slots.push({ beat: k, name: c.name, i: c.i });
+      }
+      out.push(bar);
+      if (out.length > 600) break;
+    }
+    return out;
+  }
+  function barSig(b) { return b.slots.map(function (s) { return s.beat + s.name; }).join(','); }
+  // group repeated runs of bars: [{bars:[...], times}]
+  function barRepeats(bs) {
+    var out = [], i = 0, sig = bs.map(barSig);
+    while (i < bs.length) {
+      var best = null;
+      for (var L = 1; L <= 8 && i + 2 * L <= bs.length; L++) {
+        var k = 1; while (i + (k + 1) * L <= bs.length && same(sig, i, i + k * L, L)) k++;
+        if (k >= 2 && (!best || k * L > best.k * best.L || (k * L === best.k * best.L && L < best.L))) best = { L: L, k: k };
+      }
+      if (best && (best.L >= 2 || best.k >= 2)) { out.push({ bars: bs.slice(i, i + best.L), times: best.k }); i += best.L * best.k; }
+      else { out.push({ bars: [bs[i]], times: 1 }); i++; }
+    }
+    // join single bars into runs so the layout flows
+    var j = []; out.forEach(function (g) { var l = j[j.length - 1]; if (g.times === 1 && l && l.times === 1) l.bars = l.bars.concat(g.bars); else j.push(g); });
+    return j;
   }
 
   // ---- key ----
@@ -260,6 +344,6 @@ var Core = (function () {
 
   return { NOTE: NOTE, QUAL: QUAL, STATES: STATES, name: name, parse: parse, transpose: transpose, spellText: spellText,
     fft: fft, chroma: chroma, scores: scores, analyse: analyse, viterbi: viterbi, cleanSegs: cleanSegs, key: key,
-    compress: compress, groupsText: groupsText, progression: progression, slug: slug };
+    compress: compress, tempo: tempo, grid: grid, bars: bars, barRepeats: barRepeats, groupsText: groupsText, progression: progression, slug: slug };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
