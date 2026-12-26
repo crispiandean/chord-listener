@@ -29,3 +29,14 @@ Charts saved here stay on the phone; use "Copy for Song Finder" and paste into C
 
 ## Stage tuner
 A separate guitar and bass tuner lives in tuner/: https://crispiandean.github.io/chord-listener/tuner/ (open in Safari and allow the microphone).
+
+## Harmony trainer
+Practise singing a third above or a third below a melody: tuner/harmony.html, linked from the tuner's header.
+Live link: https://crispiandean.github.io/chord-listener/tuner/harmony.html (open in Safari, allow the microphone, headphones help).
+
+- Songs are sections with a key, tempo, chords ("F G C:2") and a tapped-in melody. The app works out the third above or below inside the key; any harmony note can be moved by hand.
+- Steps: Learn (your part alone), Together (part plus melody), Fade (your part gets quieter each loop), On your own (melody only).
+- Find my note plays your next note, then the melody note, then both.
+- Pitch reading uses the same YIN method as the tuner, tuned for voice, and ignores which octave you sing in. It shares the tuner's A reference.
+- harmony-core.js holds the music logic (thirds, chords, timing) with no page code.
+- Songs save on the phone (localStorage key harmony.songs.v1). Settings > Save backup file downloads them as JSON.

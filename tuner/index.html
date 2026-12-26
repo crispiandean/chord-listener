@@ -21,7 +21,7 @@ button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(-
 button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 header{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
 header h1{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:0;flex:1}
-select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;max-width:62vw}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;max-width:46vw}
 main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 16px;gap:6px}
 #stage{position:relative;width:min(100%,560px);display:flex;flex-direction:column;align-items:center;border-radius:28px;padding:18px 10px 14px;transition:background .25s,box-shadow .25s}
 #stage.tuned{background:radial-gradient(circle at 50% 70%,rgba(62,224,122,.22),transparent 70%);box-shadow:0 0 0 2px rgba(62,224,122,.5) inset}
@@ -57,6 +57,7 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:10px;pa
 <body>
 <header>
  <h1>Stage tuner</h1>
+ <a href="harmony.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px">Harmony</a>
  <select id="preset" aria-label="Tuning"></select>
 </header>
 
