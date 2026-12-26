@@ -41,3 +41,7 @@ Live link: https://crispiandean.github.io/chord-listener/tuner/harmony.html (ope
 - harmony-core.js holds the music logic (thirds, chords, timing) with no page code.
 - Built-in songs: a C major scale warm-up, Amazing Grace (public-domain tune NEW BRITAIN, in G, 3/4) and Have You Ever Seen the Rain (chords only; tap the melody in).
 - Songs save on the phone (localStorage key harmony.songs.v1). Settings > Save backup file downloads them as JSON.
+
+## Switching tools
+modes.js puts one switch at the top of every page: Tune (tuner/), Harmony (tuner/harmony.html) and Chords (this Chord Listener page).
+Each page keeps its own address, so old home screen shortcuts still work. Each page asks for the microphone itself, so Safari may ask again when you switch.
