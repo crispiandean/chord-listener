@@ -156,7 +156,8 @@ textarea{width:100%;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:v
    <select id="eMode" aria-label="Major or minor"><option value="major">Major</option><option value="minor">Minor</option></select>
    <input id="eBpm" type="number" min="40" max="220" inputmode="numeric" aria-label="Tempo in BPM">
   </div>
-  <div class="small">Key, major or minor, and tempo (BPM).</div>
+  <select id="eBpb" aria-label="Beats in a bar" style="margin-top:8px"><option value="4">4 beats in a bar (4/4)</option><option value="3">3 beats in a bar (3/4)</option></select>
+  <div class="small">Key, major or minor, tempo (BPM) and beats in a bar.</div>
 
   <div class="label">Section</div>
   <div class="row"><select id="eSec" aria-label="Section to edit"></select><button id="eAddSec">Add section</button><button id="eDelSec">Delete</button></div>
@@ -216,12 +217,28 @@ function rainSong(){
  return {id:'rain',title:'Have You Ever Seen the Rain',key:0,mode:'major',bpm:110,
   sections:[{name:'Chorus',chords:H.parseChords('F G C:2 C/B:2 Am:2 Am/G:2 F G C:2 C/B:2 Am:2 Am/G:2 F G C:2 C/G:2 C:2 C/B:2 Am7 C/G'),melody:[]}]};
 }
+function graceSong(){
+ // NEW BRITAIN (1829), the usual tune for Amazing Grace: public domain. In G, 3/4, with a one-beat pickup.
+ const D4=62,E4=64,G4=67,A4=69,B4=71,D5=74,n=(m,b)=>({m,b});
+ const mel=[n(D4,1),
+  n(G4,2),n(B4,.5),n(G4,.5), n(B4,2),n(A4,1), n(G4,2),n(E4,1), n(D4,2),n(D4,1),
+  n(G4,2),n(B4,.5),n(G4,.5), n(B4,2),n(A4,1), n(D5,5),n(B4,1),
+  n(D5,2),n(B4,.5),n(D5,.5), n(B4,2),n(A4,1), n(G4,2),n(E4,1), n(D4,2),n(D4,1),
+  n(G4,2),n(B4,.5),n(G4,.5), n(B4,2),n(A4,1), n(G4,3)];
+ return {id:'grace',title:'Amazing Grace (verse)',key:7,mode:'major',bpm:80,bpb:3,
+  sections:[{name:'Verse',chords:H.parseChords('G:1 G:3 G7:3 C:3 G:3 G:3 G:3 D:3 D:3 G:3 G7:3 C:3 G:3 Em:3 D:3 G:3'),melody:mel}]};
+}
 let songs=store.get('harmony.songs.v1',null);
-if(!Array.isArray(songs)||!songs.length){songs=[scaleSong(),rainSong()];}
+if(!Array.isArray(songs)||!songs.length){songs=[scaleSong(),graceSong(),rainSong()];store.set('harmony.seeds',['warmup','grace','rain']);}
+{ // add songs that came with later versions, once each (a song you delete stays deleted)
+ const seeds=store.get('harmony.seeds',songs.map(s=>s.id));
+ if(!seeds.includes('grace')){if(!songs.find(s=>s.id==='grace'))songs.splice(1,0,graceSong());seeds.push('grace')}
+ store.set('harmony.seeds',seeds);
+}
 const save=()=>store.set('harmony.songs.v1',songs);
 save();
 
-let songId=store.get('harmony.song',songs[1]?songs[1].id:songs[0].id), secIdx=0;
+let songId=store.get('harmony.song','grace'), secIdx=0;
 let part=store.get('harmony.part','above'), step=store.get('harmony.step','learn');
 let tol=store.get('harmony.tol',40), speed=store.get('harmony.speed',100);
 let loopOn=store.get('harmony.loop',true), chordsOn=store.get('harmony.chords',true), countOn=store.get('harmony.count',true);
@@ -230,6 +247,7 @@ const ref=store.get('tuner.ref',440); // shares the tuner's A setting
 
 const song=()=>songs.find(s=>s.id===songId)||songs[0];
 const sec=()=>song().sections[Math.min(secIdx,song().sections.length-1)];
+const bpb=()=>song().bpb||4;
 const keyPc=()=>H.mod(song().key+transpose,12);
 const flats=()=>H.useFlats(keyPc(),song().mode);
 const nn=m=>m==null?'–':H.noteName(m,flats());
@@ -252,7 +270,7 @@ function fillSections(){
 }
 function showKey(){
  const s=song();
- $('keyInfo').textContent=`Key ${H.keyName(keyPc(),s.mode)} · ${s.bpm} BPM`;
+ $('keyInfo').textContent=`Key ${H.keyName(keyPc(),s.mode)} · ${s.bpm} BPM · ${bpb()}/4`;
  $('tVal').textContent=transpose?`${H.keyName(keyPc(),s.mode)} (${transpose>0?'+':''}${transpose})`:`${H.keyName(keyPc(),s.mode)} (as written)`;
 }
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -337,9 +355,9 @@ function play(){
  const s=sec();
  if(!s.melody||!s.melody.length){status('This section has no melody yet. Tap Edit to tap it in.');return}
  spb=60/(song().bpm*speed/100);
- passLen=H.sectionBeats(s)*spb;
+ passLen=H.sectionBeats(s,bpb())*spb;
  let t0=ctx.currentTime+0.15;
- if(countOn){for(let i=0;i<4;i++)click(t0+i*spb,i===0);t0+=4*spb}
+ if(countOn){const c=bpb();for(let i=0;i<c;i++)click(t0+i*spb,i===0);t0+=c*spb}
  fadePass=0;passStart=t0;scheduledUntil=t0+passLen;
  schedulePass(t0);
  playing=true;passScore={on:0,total:0};trail=[];
@@ -415,7 +433,7 @@ function yin(b,sr){
 let frame=0;
 function listen(){
  requestAnimationFrame(listen);
- if(!an){draw();return}
+ if(!an){judge();draw();return}
  if(frame++&1){draw();return}
  an.getFloatTimeDomainData(buf);
  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
@@ -488,7 +506,7 @@ function draw(force){
  }
  if(!tl.length){g2.fillStyle='#7d8794';g2.font='15px Inter,sans-serif';g2.textAlign='center';g2.fillText('No melody yet. Tap Edit to tap it in.',W/2,Hh/2);g2.textAlign='left';return}
  const bh=Math.max(6,(Hh-28)/(R.hi-R.lo)*0.8);
- const pass=H.sectionBeats(s);
+ const pass=H.sectionBeats(s,bpb());
  for(const off of [0,pass]){ // draw the next time round too, for loops
   tl.forEach(n=>{
    const h=harmOf(n.n);if(h==null)return;
@@ -553,7 +571,7 @@ function openEditor(){
  const s=song();
  $('eTitle').value=s.title;
  $('eKey').innerHTML=H.SHARPS.map((n,i)=>`<option value="${i}">${H.pcName(i,H.useFlats(i,s.mode))}</option>`).join('');
- $('eKey').value=s.key;$('eMode').value=s.mode;$('eBpm').value=s.bpm;
+ $('eKey').value=s.key;$('eMode').value=s.mode;$('eBpm').value=s.bpm;$('eBpb').value=String(s.bpb||4);
  eSec=secIdx;sel=(sec().melody||[]).length-1;
  const ms=(sec().melody||[]).filter(n=>n.m!=null);
  if(ms.length)oct=Math.floor(ms[ms.length-1].m/12)-1;
@@ -617,6 +635,7 @@ $('eTitle').onchange=()=>{song().title=$('eTitle').value.trim()||'Untitled';save
 $('eKey').onchange=()=>{song().key=+$('eKey').value;save();renderPal();renderChips()};
 $('eMode').onchange=()=>{song().mode=$('eMode').value;save();renderPal();renderChips()};
 $('eBpm').onchange=()=>{const v=Math.round(+$('eBpm').value);if(v>=40&&v<=220){song().bpm=v;save()}else $('eBpm').value=song().bpm};
+$('eBpb').onchange=()=>{song().bpb=+$('eBpb').value;save()};
 $('eSec').onchange=()=>{eSec=+$('eSec').value;sel=(es().melody||[]).length-1;fillESec()};
 $('eSecName').onchange=()=>{es().name=$('eSecName').value.trim();save();const v=eSec;fillESec();$('eSec').value=v};
 $('eChords').onchange=()=>{es().chords=H.parseChords($('eChords').value);save()};

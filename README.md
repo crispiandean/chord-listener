@@ -39,4 +39,5 @@ Live link: https://crispiandean.github.io/chord-listener/tuner/harmony.html (ope
 - Find my note plays your next note, then the melody note, then both.
 - Pitch reading uses the same YIN method as the tuner, tuned for voice, and ignores which octave you sing in. It shares the tuner's A reference.
 - harmony-core.js holds the music logic (thirds, chords, timing) with no page code.
+- Built-in songs: a C major scale warm-up, Amazing Grace (public-domain tune NEW BRITAIN, in G, 3/4) and Have You Ever Seen the Rain (chords only; tap the melody in).
 - Songs save on the phone (localStorage key harmony.songs.v1). Settings > Save backup file downloads them as JSON.

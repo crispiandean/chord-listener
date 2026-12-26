@@ -93,10 +93,11 @@
     (section.melody || []).forEach((n, i) => { out.push({ i, n, start: t, end: t + n.b }); t += n.b; });
     return { notes: out, beats: t };
   }
-  function sectionBeats(section) {
+  function sectionBeats(section, bpb) {
+    bpb = bpb || 4;
     const mel = timeline(section).beats;
     const ch = (section.chords || []).reduce((s, c) => s + c.b, 0);
-    return Math.max(4, Math.ceil(Math.max(mel, ch) / 4) * 4);
+    return Math.max(bpb, Math.ceil(Math.max(mel, ch) / bpb) * bpb);
   }
 
   // How far a sung pitch is from a target, in cents, ignoring which octave it's in.
