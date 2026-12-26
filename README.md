@@ -2,7 +2,7 @@
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag and links to the four tools (Tuner, Harmony, Chords, Metronome); add that one to the home screen. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the four tools (Tuner, Harmony, Chords, Metronome) inside itself (#tuner, #harmony, #chords, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
 
 ## Chord Listener
 

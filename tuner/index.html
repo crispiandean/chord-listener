@@ -176,12 +176,17 @@ function yin(buf,sr){
  return {f:sr/(tau+shift),clarity:1-b};
 }
 
-let ctx,an,buf,hist=[],quiet=0,inTune=0,frame=0;
+let PM=null;try{if(window.parent!==window&&window.parent.GigBagMic)PM=window.parent.GigBagMic}catch(e){PM=null} // shared mic inside the Gig Bag front page
+let ctx,an,buf,hist=[],quiet=0,inTune=0,frame=0,SR=48000;
+function readIn(){
+ if(PM){const r=PM.read(buf.length);if(!r){buf.fill(0);return false}SR=r.sampleRate;buf.set(r.data);return true}
+ an.getFloatTimeDomainData(buf);SR=ctx.sampleRate;return true;
+}
 function tick(){
  if(frame++&1){requestAnimationFrame(tick);return}
- an.getFloatTimeDomainData(buf);
+ readIn();
  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
- const r=rms>0.006?yin(buf,ctx.sampleRate):null;
+ const r=rms>0.006?yin(buf,SR):null;
  if(r&&r.f>25&&r.f<1400){
   quiet=0;
   hist.push(r.f);if(hist.length>5)hist.shift();
@@ -219,7 +224,7 @@ function update(f){
 function idle(){
  hist=[];inTune=0;stage.classList.remove('tuned');
  needle.style.transform='rotate(0deg)';
- hint.textContent='Pluck a string';
+ hint.textContent=PM&&!PM.active()?'Mic is off. Turn it on at the top.':'Pluck a string';
  [...strEl.children].forEach(b=>b.classList.remove('hit','ok'));
 }
 
@@ -245,6 +250,7 @@ async function start(){
  }
 }
 $('go').addEventListener('click',start);
+if(PM){$('start').hidden=true;buf=new Float32Array(4096);idle();tick()} // inside Gig Bag: use the shared mic, no start button
 }
 </script>
 <script src="../modes.js"></script>

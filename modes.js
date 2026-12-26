@@ -1,17 +1,23 @@
-// Gig Bag: the name, a link to the front page (gigbag/), and one switch for Tuner, Harmony, Chords and Metronome.
-// Each page has <nav data-modebar data-mode="tune|harmony|chords"></nav> and loads this file.
+// Gig Bag: the name, a link to the front page (gigbag/), one switch for Tuner, Harmony, Chords and Metronome,
+// and a shared microphone when a tool runs inside the Gig Bag front page (so the mic is asked for once).
+// Each tool page has <nav data-modebar data-mode="tune|harmony|chords|metronome"></nav> and loads this file.
 (function () {
   var me = document.currentScript;
   var root = new URL('.', me ? me.src : location.href).href; // the site's root folder
   var HOME = root + 'gigbag/';
   var MODES = [
-    { id: 'tune', label: 'Tuner', href: root + 'tuner/' },
-    { id: 'harmony', label: 'Harmony', href: root + 'tuner/harmony.html' },
-    { id: 'chords', label: 'Chords', href: root },
-    { id: 'metronome', label: 'Metronome', href: root + 'metronome/' }
+    { id: 'tune', hash: 'tuner', label: 'Tuner', page: root + 'tuner/', mic: true },
+    { id: 'harmony', hash: 'harmony', label: 'Harmony', page: root + 'tuner/harmony.html', mic: true },
+    { id: 'chords', hash: 'chords', label: 'Chords', page: root, mic: true },
+    { id: 'metronome', hash: 'metronome', label: 'Metronome', page: root + 'metronome/', mic: false }
   ];
+
+  // Inside the front page, the tool shares its microphone (window.parent.GigBagMic).
+  var parentMic = null;
+  try { if (window.parent !== window && window.parent.GigBagMic) parentMic = window.parent.GigBagMic; } catch (e) { parentMic = null; }
+
   // width is set outright: inside a flex column (the tuner page) an auto-margin block would shrink to its text and squash the labels
-  var css = '.gb-head{display:block;width:calc(100% - 24px);max-width:420px;margin:6px auto 4px;box-sizing:border-box;flex:none;align-self:center}' +
+  var css = '.gb-head{display:block;width:calc(100% - 24px);max-width:440px;margin:6px auto 4px;box-sizing:border-box;flex:none;align-self:center}' +
     '.gb-brand{display:block;text-align:center;font:700 22px/1.1 "Barlow Condensed",Inter,system-ui,sans-serif;letter-spacing:.04em;' +
     'color:#ff8a3d;text-decoration:none;padding:2px 0 6px}' +
     '.modebar{display:flex;gap:4px;padding:4px;width:100%;box-sizing:border-box;border-radius:999px;' +
@@ -21,20 +27,43 @@
     '.modebar a[aria-current="page"]{background:#ff8a3d;color:#140a02;opacity:1}' +
     '.gb-head a:focus-visible{outline:2px solid #ff8a3d;outline-offset:2px}' +
     '@media (max-width:440px){.modebar a{padding:0 4px;font-size:13.5px}}';
-  function render() {
+
+  function addCss() {
     if (!document.getElementById('modebar-css')) {
       var st = document.createElement('style'); st.id = 'modebar-css'; st.textContent = css;
       document.head.appendChild(st);
     }
+  }
+  // inShell: links switch tools inside the front page (#tuner); otherwise they open the front page at that tool.
+  function headHTML(cur, inShell) {
+    var base = inShell ? '' : HOME;
+    return '<a class="gb-brand" href="' + (inShell ? '#' : HOME) + '">Gig Bag</a><div class="modebar">' + MODES.map(function (m) {
+      return '<a href="' + base + '#' + m.hash + '" data-tool="' + m.hash + '"' + (m.id === cur ? ' aria-current="page"' : '') + '>' + m.label + '</a>';
+    }).join('') + '</div>';
+  }
+  function render() {
+    addCss();
     var navs = document.querySelectorAll('[data-modebar]');
     for (var i = 0; i < navs.length; i++) {
-      var nav = navs[i], cur = nav.getAttribute('data-mode');
+      var nav = navs[i];
+      if (parentMic) { nav.style.display = 'none'; continue; } // the front page shows the switch
       nav.className = 'gb-head';
       nav.setAttribute('aria-label', 'Gig Bag tools');
-      nav.innerHTML = '<a class="gb-brand" href="' + HOME + '">Gig Bag</a><div class="modebar">' + MODES.map(function (m) {
-        return '<a href="' + m.href + '"' + (m.id === cur ? ' aria-current="page"' : '') + '>' + m.label + '</a>';
-      }).join('') + '</div>';
+      nav.innerHTML = headHTML(nav.getAttribute('data-mode'), false);
     }
   }
+
+  // A microphone stream: the front page's shared one when inside it, otherwise this page's own.
+  var CONSTRAINTS = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+  function getStream() {
+    if (parentMic) {
+      return parentMic.get().then(function (s) { return { stream: s, shared: true }; });
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('nomic'));
+    return navigator.mediaDevices.getUserMedia(CONSTRAINTS).then(function (s) { return { stream: s, shared: false }; });
+  }
+
+  window.GigBag = { root: root, HOME: HOME, MODES: MODES, CONSTRAINTS: CONSTRAINTS, parentMic: parentMic,
+    embedded: !!parentMic, getStream: getStream, headHTML: headHTML, addCss: addCss };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();

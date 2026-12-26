@@ -421,7 +421,12 @@ $('find').onclick=()=>{
 let findTarget=null;
 
 // ---------- mic and pitch ----------
-let an=null,buf=null,hist=[],quiet=0,sung=null;
+let PM=null;try{if(window.parent!==window&&window.parent.GigBagMic)PM=window.parent.GigBagMic}catch(e){PM=null} // shared mic inside the Gig Bag front page
+let an=null,buf=null,hist=[],quiet=0,sung=null,micSR=48000;
+if(PM){ // inside Gig Bag: read the shared mic, no start button
+ buf=new Float32Array(2048);
+ an={getFloatTimeDomainData(b){const r=PM.read(b.length);if(!r){b.fill(0);return}micSR=r.sampleRate;b.set(r.data)}};
+}
 let yinBuf;
 function yin(b,sr){
  const half=b.length>>1,tauMin=Math.floor(sr/1100),tauMax=Math.min(half-1,Math.floor(sr/65));
@@ -441,7 +446,7 @@ function listen(){
  if(frame++&1){draw();return}
  an.getFloatTimeDomainData(buf);
  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
- const f=rms>0.01?yin(buf,ctx.sampleRate):null;
+ const f=rms>0.01?yin(buf,micSR):null;
  if(f&&f>65&&f<1100){
   quiet=0;hist.push(f);if(hist.length>5)hist.shift();
   const med=[...hist].sort((x,y)=>x-y)[hist.length>>1];
@@ -465,7 +470,7 @@ function judge(){
  $('tNote').textContent=T&&T.h!=null?nn(T.h):'–';
  $('tMel').textContent='Melody '+(T&&T.m!=null?nn(T.m):'–');
  const you=$('you');you.classList.remove('ok','near','off');
- if(sung==null){$('yNote').textContent='–';$('dirTxt').textContent=an?'':'Mic is off';return}
+ if(sung==null){$('yNote').textContent='–';$('dirTxt').textContent=(!an||(PM&&!PM.active()))?'Mic is off':'';return}
  $('yNote').textContent=nn(Math.round(sung));
  if(!T||T.h==null){$('dirTxt').textContent='';if(playing&&T)trail.push({b:T.beat,s:sung,k:'free'});return}
  const c=H.centsFolded(sung,T.h),ac=Math.abs(c);
@@ -556,7 +561,7 @@ $('go').onclick=async()=>{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const src=ctx.createMediaStreamSource(stream);
   const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=60;
-  an=ctx.createAnalyser();an.fftSize=2048;src.connect(hp);hp.connect(an);
+  an=ctx.createAnalyser();an.fftSize=2048;src.connect(hp);hp.connect(an);micSR=ctx.sampleRate;
   buf=new Float32Array(an.fftSize);
   $('start').hidden=true;
   try{await navigator.wakeLock?.request('screen')}catch(e){}
@@ -670,6 +675,7 @@ $('importFile').onchange=async()=>{
  $('importFile').value='';
 };
 
+if(PM)$('start').hidden=true;
 sizeCanvas();fillSongs();listen();
 }
 </script>

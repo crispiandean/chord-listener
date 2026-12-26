@@ -11,22 +11,40 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
 <title>Gig Bag</title>
-<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, a chord listener and a metronome. Pick a tool from three big buttons.">
+<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, a chord listener and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d}
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a;--off:#ff5a4e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;
- padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+/* top bar: name, switch, mic */
+#bar{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+ padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+#bar .gb-head{margin:0 auto}
+.microw{display:flex;justify-content:center;margin-top:8px}
+#mic{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:600;cursor:pointer}
+#mic .led{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+#mic.on{border-color:rgba(62,224,122,.6)}
+#mic.on .led{background:var(--ok);animation:pulse 1.6s infinite}
+#mic.need{border-color:var(--warm)}
+#mic.need .led{background:var(--warm)}
+#mic.blocked .led{background:var(--off)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(62,224,122,.55)}70%{box-shadow:0 0 0 8px rgba(62,224,122,0)}100%{box-shadow:0 0 0 0 rgba(62,224,122,0)}}
+@media (prefers-reduced-motion:reduce){#mic.on .led{animation:none}}
+#mic:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+/* home */
+#home{position:absolute;left:0;right:0;bottom:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+ padding:14px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 main{max-width:560px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:14px;margin:8px 0 6px}
+.brand{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
 .brand img{width:56px;height:56px;border-radius:14px}
 h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;margin:0}
-.sub{color:var(--dim);margin:0 0 22px}
+.sub{color:var(--dim);margin:0 0 18px}
 .tools{display:grid;gap:12px}
-.tool{display:flex;align-items:center;gap:16px;padding:18px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:96px}
+.tool{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:92px}
 .tool:active{transform:scale(.99)}
 .tool:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
 .tool .ic{flex:none;width:56px;height:56px;border-radius:16px;background:rgba(255,138,61,.14);display:flex;align-items:center;justify-content:center}
@@ -35,39 +53,154 @@ h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;marg
 .tool span{display:block;color:var(--dim);font-size:15px;margin-top:4px}
 .tool .go{margin-left:auto;color:var(--warm);font-size:28px;line-height:1}
 .soon{opacity:.55;border-style:dashed}
-.note{color:var(--dim);font-size:14px;margin:22px 2px 0}
+.note{color:var(--dim);font-size:14px;margin:18px 2px 0}
 @media (min-width:700px){.tools{grid-template-columns:1fr 1fr}.soon{grid-column:1/-1}}
+/* tools */
+#frames{position:absolute;left:0;right:0;bottom:0}
+#frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:var(--bg)}
+#frames iframe.show{display:block}
+body.home #frames{display:none}
+body.inTool #home{display:none}
+body.home #bar .gb-head{display:none}
+body.home .microw{margin-top:0;justify-content:flex-end}
 </style>
 </head>
-<body>
-<main>
- <div class="brand"><img src="apple-touch-icon.png" alt=""><h1>Gig Bag</h1></div>
- <p class="sub">Your music tools for gigs and practice.</p>
+<body class="home">
+<div id="bar">
+ <nav id="head" class="gb-head" aria-label="Gig Bag tools"></nav>
+ <div class="microw"><button id="mic" aria-live="polite"><span class="led"></span><span id="micTxt">Mic off · tap to turn on</span></button></div>
+</div>
 
- <nav class="tools" aria-label="Tools">
-  <a class="tool" href="../tuner/">
-   <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-6"/></svg></div>
-   <div><b>Tuner</b><span>Tune your guitar or bass</span></div><div class="go">›</div>
-  </a>
-  <a class="tool" href="../tuner/harmony.html">
-   <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
-   <div><b>Harmony</b><span>Practise a third above or below</span></div><div class="go">›</div>
-  </a>
-  <a class="tool" href="../">
-   <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg></div>
-   <div><b>Chords</b><span>Hear the chords in a song</span></div><div class="go">›</div>
-  </a>
-  <a class="tool" href="../metronome/">
-   <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13z"/><path d="M12 15l5-9"/></svg></div>
-   <div><b>Metronome</b><span>Keep time, with tap tempo</span></div><div class="go">›</div>
-  </a>
-  <div class="tool soon" aria-disabled="true">
-   <div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
-   <div><b>Song Finder</b><span>Coming in a later stage</span></div>
-  </div>
- </nav>
+<div id="home">
+ <main>
+  <div class="brand"><img src="apple-touch-icon.png" alt=""><h1>Gig Bag</h1></div>
+  <p class="sub">Your music tools for gigs and practice.</p>
+  <nav class="tools" aria-label="Tools">
+   <a class="tool" href="#tuner" data-tool="tuner">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-6"/></svg></div>
+    <div><b>Tuner</b><span>Tune your guitar or bass</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#harmony" data-tool="harmony">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
+    <div><b>Harmony</b><span>Practise a third above or below</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#chords" data-tool="chords">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg></div>
+    <div><b>Chords</b><span>Hear the chords in a song</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#metronome" data-tool="metronome">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13z"/><path d="M12 15l5-9"/></svg></div>
+    <div><b>Metronome</b><span>Keep time, with tap tempo</span></div><div class="go">›</div>
+   </a>
+   <div class="tool soon" aria-disabled="true">
+    <div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
+    <div><b>Song Finder</b><span>Coming in a later stage</span></div>
+   </div>
+  </nav>
+  <p class="note">The mic is asked for once each time you open Gig Bag and stays on while you switch tools. The button at the top shows when it's listening. Tap it to turn the mic off.</p>
+  <p class="note">To keep Gig Bag on your home screen, open this page in Safari, tap Share, then Add to Home Screen.</p>
+ </main>
+</div>
 
- <p class="note">To keep Gig Bag on your home screen, open this page in Safari, tap Share, then Add to Home Screen.</p>
-</main>
+<div id="frames"></div>
+
+<script src="../modes.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const GB=window.GigBag, MODES=GB.MODES;
+GB.addCss();
+
+// ---------- shared microphone ----------
+let stream=null,ctx=null,src=null,an=null,buf=null,wake=null,blocked=false;
+const outs={};
+function live(){return !!stream&&stream.getAudioTracks().some(t=>t.readyState==='live')}
+async function ensureCtx(){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+ if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
+}
+window.GigBagMic={
+ active(){return live()},
+ async get(){
+  if(live()){ensureCtx();return stream}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  try{stream=await navigator.mediaDevices.getUserMedia(GB.CONSTRAINTS)}
+  catch(e){blocked=true;showMic();throw e}
+  blocked=false;
+  await ensureCtx();
+  src=ctx.createMediaStreamSource(stream);
+  an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize);
+  stream.getAudioTracks().forEach(t=>t.addEventListener('ended',showMic));
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  showMic();
+  return stream;
+ },
+ // the newest n samples, for pitch reading; null when the mic is off or not running yet
+ read(n){
+  if(!live()||!an||!ctx||ctx.state!=='running')return null;
+  an.getFloatTimeDomainData(buf);
+  const o=outs[n]||(outs[n]=new Float32Array(n));
+  o.set(buf.subarray(Math.max(0,buf.length-n)));
+  return {data:o,sampleRate:ctx.sampleRate};
+ },
+ stop(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  try{src&&src.disconnect()}catch(e){}
+  stream=null;src=null;an=null;
+  try{wake&&wake.release()}catch(e){}wake=null;
+  showMic();
+ }
+};
+function showMic(){
+ const b=$('mic'),t=$('micTxt');b.classList.remove('on','need','blocked');
+ if(live()&&ctx&&ctx.state==='running'){b.classList.add('on');t.textContent='Listening · tap to turn the mic off'}
+ else if(live()){b.classList.add('need');t.textContent='Tap to start listening'}
+ else if(blocked){b.classList.add('blocked');t.textContent='Mic blocked · tap to try again'}
+ else{t.textContent='Mic off · tap to turn on'}
+}
+$('mic').onclick=async()=>{
+ if(live()&&ctx&&ctx.state==='running'){GigBagMic.stop();return}
+ try{await GigBagMic.get();await ensureCtx()}catch(e){}
+ showMic();
+};
+// phones only let sound start after a tap, so any tap on the bar or front page wakes it
+document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ensureCtx().then(showMic)});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&live()){await ensureCtx();try{wake=await navigator.wakeLock?.request('screen')}catch(e){}showMic()}});
+
+// ---------- tools ----------
+const frames={};
+function layout(){
+ const h=$('bar').getBoundingClientRect().height;
+ $('home').style.top=h+'px';$('frames').style.top=h+'px';
+}
+addEventListener('resize',layout);
+function show(hash){
+ const m=MODES.find(x=>x.hash===hash);
+ if(!m){
+  document.body.className='home';document.title='Gig Bag';
+  Object.values(frames).forEach(f=>f.classList.remove('show'));
+  layout();return;
+ }
+ document.body.className='inTool';document.title='Gig Bag · '+m.label;
+ $('head').innerHTML=GB.headHTML(m.id,true);
+ if(!frames[m.hash]){
+  const f=document.createElement('iframe');
+  f.src=m.page;f.title=m.label;f.setAttribute('allow','microphone; autoplay; screen-wake-lock');
+  $('frames').appendChild(f);frames[m.hash]=f;
+ }
+ Object.entries(frames).forEach(([k,f])=>f.classList.toggle('show',k===m.hash));
+ layout();
+}
+// the tap that opens a tool also turns the mic on, so it's asked for once
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-tool]');if(!a)return;
+ const m=MODES.find(x=>x.hash===a.dataset.tool);
+ if(m&&m.mic&&!live())GigBagMic.get().catch(()=>{});
+ else if(ctx&&ctx.state!=='running')ensureCtx().then(showMic);
+});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));showMic();
+}
+</script>
 </body>
 </html>
