@@ -8,9 +8,10 @@
     { id: 'harmony', label: 'Harmony', href: root + 'tuner/harmony.html' },
     { id: 'chords', label: 'Chords', href: root }
   ];
-  var css = '.modebar{display:flex;gap:4px;padding:4px;margin:6px auto 4px;max-width:420px;border-radius:999px;' +
+  // width is set outright: inside a flex column (the tuner page) an auto-margin bar would shrink to its text and squash the labels
+  var css = '.modebar{display:flex;gap:4px;padding:4px;margin:6px auto 4px;width:calc(100% - 24px);max-width:420px;box-sizing:border-box;flex:none;align-self:center;border-radius:999px;' +
     'background:rgba(128,128,128,.14);border:1px solid rgba(128,128,128,.28)}' +
-    '.modebar a{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:999px;' +
+    '.modebar a{flex:1 1 0;min-width:0;padding:0 10px;white-space:nowrap;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:999px;' +
     'font:600 15px/1 Inter,system-ui,-apple-system,sans-serif;color:inherit;text-decoration:none;opacity:.8}' +
     '.modebar a[aria-current="page"]{background:#ff8a3d;color:#140a02;opacity:1}' +
     '.modebar a:focus-visible{outline:2px solid #ff8a3d;outline-offset:2px}';
