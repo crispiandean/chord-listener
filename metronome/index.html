@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<title>Gig Bag · Metronome</title>
+<meta name="claude:search" content="A simple dark metronome for a gigging musician: set the tempo with buttons, a slider or tap tempo, choose beats per bar with an accented first beat, and start or stop with one big button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:48px;padding:0 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+main{max-width:520px;margin:0 auto;padding:6px 16px 20px;display:flex;flex-direction:column;align-items:stretch;gap:14px}
+h1{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:8px 0 0}
+#dots{display:flex;justify-content:center;gap:12px;margin:18px 0 4px;flex-wrap:wrap}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--line);transition:background .06s,transform .06s}
+.dot.first{box-shadow:0 0 0 2px var(--warm) inset}
+.dot.on{background:var(--ink);transform:scale(1.15)}
+.dot.first.on{background:var(--warm)}
+.tempo{display:flex;align-items:center;justify-content:center;gap:14px}
+.tempo button{width:64px;font-size:28px;padding:0}
+#bpm{font:700 clamp(96px,30vw,150px)/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:3ch;text-align:center}
+.unit{text-align:center;color:var(--dim);margin-top:-6px}
+input[type=range]{width:100%;accent-color:var(--warm)}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+select{font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:48px;padding:0 12px}
+#go{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:22px;min-height:68px;border-radius:999px}
+#go[aria-pressed="true"]{background:var(--panel);color:var(--ink);border-color:var(--warm)}
+#tap{font-weight:600}
+#accent[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
+.small{color:var(--dim);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="metronome"></nav>
+<main>
+ <h1>Metronome</h1>
+ <div id="dots" aria-hidden="true"></div>
+ <div class="tempo">
+  <button id="down" aria-label="Slower">−</button>
+  <div id="bpm" aria-live="polite">100</div>
+  <button id="up" aria-label="Faster">+</button>
+ </div>
+ <div class="unit">beats per minute</div>
+ <input type="range" id="slider" min="40" max="240" value="100" aria-label="Tempo">
+ <div class="row">
+  <button id="tap">Tap tempo</button>
+  <select id="bpb" aria-label="Beats in a bar">
+   <option value="1">1 beat</option><option value="2">2 beats</option><option value="3">3 beats</option>
+   <option value="4">4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option><option value="7">7 beats</option>
+  </select>
+ </div>
+ <button id="accent" aria-pressed="true">Accent the first beat</button>
+ <button id="go" aria-pressed="false">Start</button>
+ <div class="small" id="msg">Tap the tempo on the Tap button, or set it with − and +.</div>
+</main>
+<script src="../modes.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('metronome.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('metronome.'+k,JSON.stringify(v))}catch(e){}}};
+let bpm=store.get('bpm',100),bpb=store.get('bpb',4),accent=store.get('accent',true);
+let ctx=null,running=false,nextTime=0,beat=0,timer=null,taps=[],wake=null;
+
+function clampBpm(v){return Math.max(40,Math.min(240,Math.round(v)))}
+function setBpm(v){bpm=clampBpm(v);$('bpm').textContent=bpm;$('slider').value=bpm;store.set('bpm',bpm)}
+function drawDots(){$('dots').innerHTML=Array.from({length:bpb},(_,i)=>`<div class="dot${i===0&&accent&&bpb>1?' first':''}"></div>`).join('')}
+setBpm(bpm);$('bpb').value=String(bpb);$('accent').setAttribute('aria-pressed',String(accent));drawDots();
+
+let holdT=null;
+function hold(btn,d){
+ const step=()=>setBpm(bpm+d);
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();step();let n=0;holdT=setInterval(()=>{n++;setBpm(bpm+d*(n>10?5:1))},n>10?80:180)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>clearInterval(holdT)));
+ btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();step()}});
+}
+hold($('down'),-1);hold($('up'),1);
+$('slider').oninput=()=>setBpm(+$('slider').value);
+$('bpb').onchange=()=>{bpb=+$('bpb').value;store.set('bpb',bpb);beat=0;drawDots()};
+$('accent').onclick=()=>{accent=!accent;store.set('accent',accent);$('accent').setAttribute('aria-pressed',String(accent));drawDots()};
+
+$('tap').onclick=()=>{
+ const now=performance.now();
+ if(taps.length&&now-taps[taps.length-1]>2000)taps=[];
+ taps.push(now);if(taps.length>6)taps.shift();
+ if(taps.length>=2){const gaps=taps.slice(1).map((t,i)=>t-taps[i]);const avg=gaps.reduce((a,b)=>a+b,0)/gaps.length;setBpm(60000/avg);$('msg').textContent=`Tapped ${bpm} BPM. Keep tapping to fine-tune it.`}
+ else $('msg').textContent='Keep tapping in time.';
+};
+
+function click(t,strong){
+ const o=ctx.createOscillator(),g=ctx.createGain();
+ o.type='square';o.frequency.value=strong?1760:1100;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(strong?0.9:0.55,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.06);
+}
+function light(i,t){
+ const ms=Math.max(0,(t-ctx.currentTime)*1000);
+ setTimeout(()=>{if(!running)return;[...$('dots').children].forEach((d,j)=>d.classList.toggle('on',j===i))},ms);
+}
+function scheduler(){
+ while(nextTime<ctx.currentTime+0.12){
+  const i=beat%bpb;
+  click(nextTime,accent&&bpb>1&&i===0);light(i,nextTime);
+  nextTime+=60/bpm;beat++;
+ }
+}
+async function start(){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+ await ctx.resume();
+ running=true;beat=0;nextTime=ctx.currentTime+0.06;
+ timer=setInterval(scheduler,25);scheduler();
+ $('go').textContent='Stop';$('go').setAttribute('aria-pressed','true');
+ $('msg').textContent='If you hear nothing, check the volume and that the phone isn\'t on silent.';
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+}
+function stop(){
+ running=false;clearInterval(timer);
+ [...$('dots').children].forEach(d=>d.classList.remove('on'));
+ $('go').textContent='Start';$('go').setAttribute('aria-pressed','false');
+ try{wake&&wake.release()}catch(e){}wake=null;
+}
+$('go').onclick=()=>running?stop():start();
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();running?stop():start()}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&running){try{await ctx.resume();wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+}
+</script>
+</body>
+</html>

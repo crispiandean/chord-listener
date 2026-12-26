@@ -2,6 +2,8 @@
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag and links to the four tools (Tuner, Harmony, Chords, Metronome); add that one to the home screen. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+
 ## Chord Listener
 
 Cris's own chord listener (first version, 15 Dec 2026).
@@ -49,3 +51,6 @@ Live link: https://crispiandean.github.io/chord-listener/tuner/harmony.html (ope
 ## Switching tools
 modes.js puts one switch at the top of every page: Tune (tuner/), Harmony (tuner/harmony.html) and Chords (this Chord Listener page).
 Each page keeps its own address, so old home screen shortcuts still work. Each page asks for the microphone itself, so Safari may ask again when you switch.
+
+## Metronome
+metronome/: tempo 40-240 with buttons, slider or tap tempo, 1-7 beats in a bar with an accented first beat, start/stop. Settings save on the phone.
