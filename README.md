@@ -1,4 +1,8 @@
-# Chord Listener
+# Gig Bag (Chord Listener, tuner and harmony trainer)
+
+Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
+
+## Chord Listener
 
 Cris's own chord listener (first version, 15 Dec 2026).
 
