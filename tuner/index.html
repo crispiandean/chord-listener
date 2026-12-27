@@ -224,7 +224,7 @@ function update(f){
 function idle(){
  hist=[];inTune=0;stage.classList.remove('tuned');
  needle.style.transform='rotate(0deg)';
- hint.textContent=PM&&!PM.active()?'Mic is off. Turn it on at the top.':'Pluck a string';
+ hint.textContent=PM&&!PM.active()?'Mic is off. Turn it on at the top.':PM&&PM.running&&!PM.running()?'Tap the screen to start listening':'Pluck a string';
  [...strEl.children].forEach(b=>b.classList.remove('hit','ok'));
 }
 

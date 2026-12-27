@@ -67,6 +67,13 @@
     return navigator.mediaDevices.getUserMedia(CONSTRAINTS).then(function (s) { return { stream: s, shared: false }; });
   }
 
+  // Inside the front page, any tap in a tool wakes the shared audio (phones only start it from a tap).
+  if (parentMic && parentMic.wake) {
+    var wake = function () { try { if (!parentMic.running || !parentMic.running()) parentMic.wake(); } catch (e) {} };
+    document.addEventListener('pointerdown', wake, true);
+    document.addEventListener('touchend', wake, true);
+  }
+
   window.GigBag = { root: root, HOME: HOME, MODES: MODES, CONSTRAINTS: CONSTRAINTS, parentMic: parentMic,
     embedded: !!parentMic, getStream: getStream, headHTML: headHTML, addCss: addCss };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();

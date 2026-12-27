@@ -139,14 +139,27 @@ GB.addCss();
 let stream=null,ctx=null,src=null,an=null,buf=null,wake=null,blocked=false;
 const outs={};
 function live(){return !!stream&&stream.getAudioTracks().some(t=>t.readyState==='live')}
-async function ensureCtx(){
+// iPhones only start sound (and listening) from a tap, so the audio is made and woken straight away in the tap,
+// before anything waits; made after a wait, it can stay asleep and the tools hear nothing
+function wakeCtx(){
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
- if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
+ let p=Promise.resolve();
+ if(ctx.state!=='running'){try{p=ctx.resume()||p}catch(e){}}
+ return p.catch(()=>{}).then(()=>{setTimeout(showMic,50)});
 }
+async function ensureCtx(){await wakeCtx()}
 window.GigBagMic={
  active(){return live()},
+ running(){return !!ctx&&ctx.state==='running'},
+ // a tap inside a tool wakes the shared audio too
+ wake(){return wakeCtx()},
+ context(){return ctx},
+ // an analyser on the shared audio, for a tool that needs its own size (Chord Detector); undo with drop()
+ analyser(fftSize){if(!src||!ctx)return null;const a=ctx.createAnalyser();a.fftSize=fftSize;a.smoothingTimeConstant=0;src.connect(a);return a},
+ drop(a){try{src&&src.disconnect(a)}catch(e){}},
  async get(){
-  if(live()){ensureCtx();return stream}
+  wakeCtx(); // in the tap, before waiting for the mic
+  if(live()){await ensureCtx();return stream}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   try{stream=await navigator.mediaDevices.getUserMedia(GB.CONSTRAINTS)}
   catch(e){blocked=true;showMic();throw e}

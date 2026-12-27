@@ -679,21 +679,23 @@ $('listen').onclick=()=>live?stopLive():startLive();
 async function startLive(){
   const own=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   if(!PM&&(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){micBlocked();return}
-  let stream,shared=false;
-  try{if(PM){stream=await PM.get();shared=true}else stream=await own()}
-  catch(e){micBlocked(e);return}
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  let src;
-  try{src=ctx.createMediaStreamSource(stream)}
-  catch(e){ // the shared mic couldn't be used here, so ask for this page's own
-    if(!shared){micBlocked(e);ctx.close();return}
-    try{stream=await own();shared=false;src=ctx.createMediaStreamSource(stream)}catch(e2){micBlocked(e2);ctx.close();return}
+  let stream,shared=false,ctx,src=null,an,an2;
+  if(PM&&PM.analyser){ // inside Gig Bag: use the front page's mic and audio, woken by this tap
+    try{PM.wake();stream=await PM.get();await PM.wake()}catch(e){micBlocked(e);return}
+    ctx=PM.context();an=PM.analyser(16384);an2=PM.analyser(1024);shared=true;
+    if(!ctx||!an||!an2){micBlocked();return}
+  }else{
+    // the audio is made in the tap, before waiting for the mic, so phones let it start
+    ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume().catch(()=>{});
+    try{stream=await own()}catch(e){micBlocked(e);ctx.close();return}
+    try{await ctx.resume()}catch(e){}
+    src=ctx.createMediaStreamSource(stream);
+    an=ctx.createAnalyser();an.fftSize=16384;an.smoothingTimeConstant=0;src.connect(an);
+    an2=ctx.createAnalyser();an2.fftSize=1024;an2.smoothingTimeConstant=0;src.connect(an2);
   }
-  const an=ctx.createAnalyser();an.fftSize=16384;an.smoothingTimeConstant=0;src.connect(an);
   if(sample){tl=[];sample=false;secText=null}
   const offset=tl.length?(tl[tl.length-1].t1||tl[tl.length-1].t0)+1:0;
   live={ctx,stream,shared,an,buf:new Float32Array(an.frequencyBinCount),mag:new Float64Array(an.frequencyBinCount),ema:null,emb:null,cand:null,cn:0,cur:null,start:ctx.currentTime-offset,quiet:0};
-  const an2=ctx.createAnalyser();an2.fftSize=1024;an2.smoothingTimeConstant=0;src.connect(an2);
   live.an2=an2;live.b2=new Float32Array(an2.frequencyBinCount);live.prev=new Float32Array(an2.frequencyBinCount);live.env=[];live.tapped=false;live.lastT=0;
   live.timer2=setInterval(onset,20);
   try{live.lock=await navigator.wakeLock.request('screen')}catch(e){}
@@ -714,7 +716,7 @@ function liveGrid(win){const L=live;if(!L||L.tapped)return;let e=L.env;if(win){c
   const tp=Core.tempo(u,fps);if(!tp)return;tp.beats=tp.beats.map(b=>b+start);
   const g=Core.grid(tp,tl.map(c=>c.t0),+$('per').value);if(g){grid=g;renderBars()}}
 function stopLive(){
-  if(!live)return;clearInterval(live.timer);clearInterval(live.timer2);if(!live.tapped&&live.env.length>400)liveGrid(0);if(!live.shared)live.stream.getTracks().forEach(t=>t.stop());live.ctx.close();try{live.lock&&live.lock.release()}catch(e){}
+  if(!live)return;clearInterval(live.timer);clearInterval(live.timer2);if(!live.tapped&&live.env.length>400)liveGrid(0);if(live.shared){PM.drop(live.an);PM.drop(live.an2)}else{live.stream.getTracks().forEach(t=>t.stop());live.ctx.close()}try{live.lock&&live.lock.release()}catch(e){}
   const end=liveTime();if(tl.length&&!tl[tl.length-1].t1)tl[tl.length-1].t1=end;
   live=null;$('listen').textContent='Listen';$('listen').classList.add('go');$('listen').classList.remove('on');
   tl=Core.cleanSegs(tl.map(c=>Object.assign({},c,{t1:c.t1||c.t0+1})),STEADY[$('steady').value].min).map((c,i,a)=>c);
