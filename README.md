@@ -1,8 +1,8 @@
-# Gig Bag (Chord Detector, tuner, harmony trainer, chord library and metronome)
+# Gig Bag (tuner, harmony trainer, ear trainer, chord detector, chord library and metronome)
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Chord Detector, Chord Library, Metronome) inside itself (#tuner, #harmony, #chords, #shapes, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Metronome) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
 
 ## Chord Detector (was Chord Listener)
 
@@ -59,3 +59,6 @@ metronome/: tempo 40-240 with buttons, slider or tap tempo, 1-7 beats in a bar w
 
 ## Chord Library
 shapes/: a chord dictionary. Pick a root and chord type (15 types) and see every shape up the neck as diagrams, with root notes marked and a Play button. shapes-core.js holds the shapes as movable patterns (CAGED style) and checks each one note by note (all notes in the chord, the needed notes there, root lowest). Chord Detector has a "See ... in Chord Library" button that opens the chord it hears here (shapes/#C%23m7).
+
+## Ear Trainer
+ear/: drills that build the note-finding Harmony needs, with the answers sung into the mic (added 27 Dec 2026 after Cris asked for something like a pitch trainer). Five drills of 10 questions: Match (sing back a note), Hear (is the second note a third above or below, big or small), Sing (hear the key and a note, sing the third above or below, then hear both together), Hold (hold the third for 3 seconds against a held melody note; headphones help) and Song (the thirds from a Harmony song, moved into your voice range). Find it plays the answer; a question answered after Find it counts as a miss. Scores per day are kept in localStorage ear.scores. ear-core.js holds the drill logic and uses tuner/harmony-core.js for keys and thirds. Harmony has a "Warm up on this song's thirds" button that opens ear/#warmup:<song id>. Shares the tuner's A reference and Harmony's tolerance setting.

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
 <title>Gig Bag</title>
-<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, a chord detector, a chord library of shapes up the neck and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
+<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, an ear trainer where you sing the answers, a chord detector, a chord library of shapes up the neck and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,8 @@ h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;marg
  .tool b{font-size:23px}
  .tool span{font-size:13px;line-height:1.3;margin-top:3px}
  .tool .go{display:none}
+ .soon{grid-column:span 2;flex-direction:row;align-items:center;padding:10px 14px}
+ .soon .ic{width:36px;height:36px}.soon b{font-size:20px}
  .note{font-size:13px;margin-top:14px}
 }
 /* tools */
@@ -97,6 +99,10 @@ body.home .microw{margin-top:0;justify-content:flex-end}
    <a class="tool" href="#harmony" data-tool="harmony">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
     <div><b>Harmony</b><span>Practise a third above or below</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#ear" data-tool="ear">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 0 1 4 0"/></svg></div>
+    <div><b>Ear Trainer</b><span>Find and sing your third</span></div><div class="go">›</div>
    </a>
    <a class="tool" href="#chords" data-tool="chords">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg></div>

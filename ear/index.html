@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07090c">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="application-name" content="Gig Bag">
+<title>Gig Bag · Ear Trainer</title>
+<meta name="claude:search" content="An ear trainer for singers who sing harmony: short drills where you sing the answer into the microphone. Match a note, hear whether a third is above or below and big or small, sing a third above or below a note, hold a third against a held note, and warm up on the thirds of a song from the harmony trainer. Keeps a score for each day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a;--near:#ffc53d;--off:#ff5a4e;--mel:#5aa9ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:600}
+button:disabled{opacity:.45}
+select{font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px 24px}
+h1{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:10px 0 2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:0;padding:0 6px;font-size:15px}
+.drills{flex-wrap:nowrap;gap:5px}.drills button{flex:1 1 0;font-size:14px;padding:0 2px}
+.label{font-size:12.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row>select{flex:1}
+#help{color:var(--dim);font-size:14px;margin:8px 2px 0;min-height:20px}
+#stage{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0 8px}
+#prompt{font-weight:600;font-size:17px;min-height:24px}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.card{background:#0b0e13;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.card small{display:block;color:var(--dim);font-size:13px}
+.big{font:700 50px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#you.ok .big{color:var(--ok)} #you.near .big{color:var(--near)} #you.off .big{color:var(--off)}
+#dirTxt{font-weight:600;font-size:14px;min-height:20px}
+#meter{height:12px;border-radius:99px;background:#0b0e13;border:1px solid var(--line);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .1s linear}
+#result{min-height:22px;margin-top:8px;font-size:15px}
+#result.good{color:var(--ok)} #result.bad{color:var(--near)}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#answers[hidden]{display:none}
+#answers button{min-height:52px;font-weight:600;font-size:17px}
+.controls{display:flex;gap:8px;margin:8px 0}
+.controls button{flex:1}
+#main{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:18px}
+#score{color:var(--dim);font-size:14px;margin:4px 2px}
+.small{font-size:14px;color:var(--dim)}
+details{margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 12px}
+summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+[hidden]{display:none!important}
+#start{position:fixed;inset:0;background:rgba(7,9,12,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:20}
+#start h2{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:0}
+#start p{color:var(--dim);max-width:36ch;margin:0}
+#go{background:var(--warm);color:#140a02;border:0;font-weight:700;font-size:20px;min-height:60px;padding:0 36px;border-radius:999px}
+#err{color:var(--off);max-width:38ch;font-size:15px}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="ear"></nav>
+<div class="wrap">
+ <h1>Ear Trainer</h1>
+ <div class="seg drills" role="group" aria-label="Drill">
+  <button data-drill="match">Match</button>
+  <button data-drill="hear">Hear</button>
+  <button data-drill="sing">Sing</button>
+  <button data-drill="hold">Hold</button>
+  <button data-drill="song">Song</button>
+ </div>
+ <div id="help"></div>
+
+ <div id="dirRow">
+  <div class="label">Third</div>
+  <div class="seg" role="group" aria-label="Third above or below">
+   <button data-dir="1">Above</button>
+   <button data-dir="-1">Below</button>
+   <button data-dir="0">Both</button>
+  </div>
+ </div>
+ <div id="keyRow" class="row">
+  <select id="key" aria-label="Key"></select>
+  <select id="mode" aria-label="Major or minor"><option value="major">Major</option><option value="minor">Minor</option></select>
+ </div>
+ <div id="songRow" class="row">
+  <select id="song" aria-label="Song from Harmony"></select>
+ </div>
+
+ <div id="stage">
+  <div id="prompt">Tap Start for 10 questions.</div>
+  <div id="cards">
+   <div class="card"><small id="tLabel">Your note</small><div class="big" id="tNote">–</div><div class="small" id="tSub">&nbsp;</div></div>
+   <div class="card" id="you"><small>You're singing</small><div class="big" id="yNote">–</div><div id="dirTxt"></div></div>
+  </div>
+  <div id="meter" aria-hidden="true"><i></i></div>
+  <div id="answers" hidden></div>
+  <div id="result" aria-live="polite"></div>
+ </div>
+
+ <div class="controls">
+  <button id="main">Start</button>
+  <button id="again">Hear it again</button>
+  <button id="find">Find it</button>
+ </div>
+ <div id="score"></div>
+
+ <details>
+  <summary>Settings</summary>
+  <div class="label">Your voice</div>
+  <select id="voice" aria-label="Your voice" style="width:100%"></select>
+  <div class="label">How close counts as on the note</div>
+  <div class="seg" role="group" aria-label="Tolerance">
+   <button data-tol="25">Tight</button>
+   <button data-tol="40">Normal</button>
+   <button data-tol="60">Relaxed</button>
+  </div>
+  <p class="small">Headphones help, above all for Hold: the phone's speaker can confuse the mic. Notes are judged in any octave, so singing an octave lower still counts.</p>
+ </details>
+</div>
+
+<div id="start">
+ <h2>Ear Trainer</h2>
+ <p>Tap start and allow the microphone so I can hear you sing your answers.</p>
+ <button id="go">Start</button>
+ <div id="err"></div>
+</div>
+
+<script src="../modes.js"></script>
+<script src="../tuner/harmony-core.js"></script>
+<script src="ear-core.js"></script>
+<script>
+{
+const H=window.HC,E=window.EarCore;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rand=Math.random;
+const ROUND=10, HOLD_MS=700, LISTEN_MS=8000;
+
+let drill=store.get('ear.drill','match'), dir=store.get('ear.dir',1), voice=store.get('ear.voice','mid');
+let keyChoice=store.get('ear.key','any'), mode=store.get('ear.mode','major'), tol=store.get('harmony.tol',40);
+let songId=store.get('harmony.song',null);
+const ref=store.get('tuner.ref',440); // shares the tuner's A setting
+
+const HELP={
+ match:'I play a note and you sing it back. Hold it until the bar fills.',
+ hear:'I play two notes. Is the second a third above or below, and is it a big or small third?',
+ sing:'I play the key, then a note. Sing the third above or below it, then hear the two together.',
+ hold:'I hold the melody note. Come in on your third and hold it for 3 seconds.',
+ song:'The thirds from a song in Harmony, moved into your voice range.'
+};
+
+// ---------- settings ----------
+const ROOTS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+$('key').innerHTML='<option value="any">Any key</option>'+ROOTS.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('key').value=String(keyChoice);$('mode').value=mode;
+$('voice').innerHTML=Object.entries(E.RANGES).map(([k,r])=>`<option value="${k}">${r.label}</option>`).join('');$('voice').value=voice;
+$('key').onchange=()=>{keyChoice=$('key').value;store.set('ear.key',keyChoice);reset()};
+$('mode').onchange=()=>{mode=$('mode').value;store.set('ear.mode',mode);reset()};
+$('voice').onchange=()=>{voice=$('voice').value;store.set('ear.voice',voice);reset()};
+function seg(attr,val,cb){
+ document.querySelectorAll(`[data-${attr}]`).forEach(b=>{
+  b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val)));
+  b.onclick=()=>{document.querySelectorAll(`[data-${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));cb(b.dataset[attr])};
+ });
+}
+seg('drill',drill,v=>{drill=v;store.set('ear.drill',v);showDrill()});
+seg('dir',dir,v=>{dir=+v;store.set('ear.dir',dir);reset()});
+seg('tol',tol,v=>{tol=+v;store.set('harmony.tol',tol)});
+
+function songs(){const s=store.get('harmony.songs.v1',[]);return Array.isArray(s)?s:[]}
+function fillSongs(){
+ const list=songs();
+ if(!list.length){$('song').innerHTML='<option value="">Open Harmony once to load your songs</option>';return}
+ if(!list.find(s=>s.id===songId))songId=list[0].id;
+ $('song').innerHTML=list.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+ $('song').value=songId;
+}
+$('song').onchange=()=>{songId=$('song').value;reset()};
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function showDrill(){
+ $('help').textContent=HELP[drill];
+ $('dirRow').hidden=!(drill==='sing'||drill==='hold'||drill==='song');
+ $('keyRow').hidden=drill==='match'||drill==='song';
+ $('songRow').hidden=drill!=='song';
+ if(drill==='song')fillSongs();
+ reset();
+}
+
+// ---------- sound ----------
+let ctx=null,master=null,drone=[];
+function ensureAudio(){
+ if(!ctx){
+  const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
+  master=ctx.createGain();master.gain.value=0.9;master.connect(comp);comp.connect(ctx.destination);
+ }
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+}
+const hz=m=>ref*Math.pow(2,(m-69)/12);
+function tone(m,t0,dur,gain,type){
+ const o=ctx.createOscillator(),g=ctx.createGain();
+ o.type=type||'triangle';o.frequency.value=hz(m);
+ const a=0.02,r=Math.min(0.15,dur*0.3);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(gain,t0+a);
+ g.gain.setValueAtTime(gain,Math.max(t0+a,t0+dur-r));g.gain.linearRampToValueAtTime(0,t0+dur);
+ o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);
+ return o;
+}
+function silence(){drone.forEach(o=>{try{o.stop()}catch(e){}});drone=[]}
+// the key's home chord (low and soft), so a third is heard inside the key
+function keyChord(keyPc,md,t0,dur){
+ const root=48+keyPc>55?36+keyPc:48+keyPc;
+ [0,md==='minor'?3:4,7].forEach(iv=>tone(root+iv,t0,dur,0.12,'sine'));
+ tone(root-12,t0,dur,0.18,'triangle');
+}
+
+// ---------- mic and pitch ----------
+let PM=null;try{if(window.parent!==window&&window.parent.GigBagMic)PM=window.parent.GigBagMic}catch(e){PM=null} // the Gig Bag front page's shared mic
+let an=null,buf=null,micSR=48000,hist=[],quiet=0,sung=null;
+if(PM){buf=new Float32Array(2048);an={getFloatTimeDomainData(b){const r=PM.read(b.length);if(!r){b.fill(0);return}micSR=r.sampleRate;b.set(r.data)}};$('start').hidden=true}
+let yinBuf;
+function yin(b,sr){
+ const half=b.length>>1,tauMin=Math.floor(sr/1100),tauMax=Math.min(half-1,Math.floor(sr/65));
+ if(!yinBuf||yinBuf.length!==tauMax+1)yinBuf=new Float32Array(tauMax+1);
+ const d=yinBuf;d[0]=1;let sum=0;
+ for(let t=1;t<=tauMax;t++){let s=0;for(let i=0;i<half;i++){const x=b[i]-b[i+t];s+=x*x}sum+=s;d[t]=sum?s*t/sum:1}
+ let tau=-1;
+ for(let t=tauMin;t<tauMax;t++){if(d[t]<0.15){while(t+1<tauMax&&d[t+1]<d[t])t++;tau=t;break}}
+ if(tau<1)return null;
+ const a=d[tau-1],c=d[tau+1]??d[tau],den=a+c-2*d[tau],shift=den?(a-c)/(2*den):0;
+ return sr/(tau+shift);
+}
+function micOff(){return !an||(PM&&!PM.active())}
+
+// ---------- drills ----------
+let q=null,phase='idle',asked=0,right=0,listenFrom=0,listenUntil=0,meter=null,lastT=0,prevM=null,helped=false,hearAns={};
+let warm=null,warmIdx=0;
+const nn=(m,kp,md)=>H.noteName(m,kp==null?false:H.useFlats(kp,md||'major'));
+function keyNow(){return keyChoice==='any'?Math.floor(rand()*12):+keyChoice}
+function dirNow(){return dir===0?(rand()<0.5?1:-1):dir}
+const dirWord=d=>d>0?'third above':'third below';
+
+function reset(){
+ silence();phase='idle';q=null;asked=0;right=0;warm=null;
+ $('main').textContent='Start';$('main').disabled=false;
+ $('prompt').textContent=drill==='song'&&!songs().length?'No Harmony songs saved yet. Open Harmony once, then come back.':`Tap Start for ${ROUND} questions.`;
+ if(drill==='song'&&!songs().length)$('main').disabled=true;
+ $('tLabel').textContent=drill==='hear'?'The notes':'Your note';
+ $('tNote').textContent='–';$('tSub').innerHTML='&nbsp;';
+ $('answers').hidden=true;setResult('','');setMeter(0);
+ $('again').disabled=true;$('find').disabled=true;$('find').hidden=drill==='hear';
+ showScore();
+}
+function setResult(t,cls){$('result').textContent=t;$('result').className=cls||''}
+function setMeter(f){$('meter').firstElementChild.style.width=Math.round(f*100)+'%'}
+
+function next(){
+ ensureAudio();silence();
+ if(asked>=ROUND){finish();return}
+ helped=false;setResult('','');setMeter(0);$('answers').hidden=true;
+ const r=E.range(voice);
+ if(drill==='match'){
+  q=E.pickMatch(voice,rand,prevM);prevM=q.t;
+  $('tNote').textContent=nn(q.t);$('tSub').textContent='Sing this note';
+ }else if(drill==='hear'){
+  q=E.pickHear(keyChoice==='any'?null:+keyChoice,mode,voice,rand,prevM);prevM=q.m;
+  $('tNote').textContent='?';$('tSub').textContent='Listen';
+ }else if(drill==='sing'||drill==='hold'){
+  q=E.pickThird(keyNow(),mode,voice,dirNow(),rand,prevM);prevM=q.m;
+ }else if(drill==='song'){
+  if(!warm){
+   const s=songs().find(x=>x.id===songId);if(!s)return;
+   warm=E.warmupNotes(s,dirNow(),voice);warmIdx=0;
+   if(!warm.notes.length){setResult('No thirds from this song fit your voice range.','bad');return}
+  }
+  const p=warm.notes[warmIdx++%warm.notes.length];q=Object.assign({},p);
+ }
+ if(drill==='sing'||drill==='hold'||drill==='song'){
+  $('tNote').textContent='?';$('tSub').textContent=`${dirWord(q.dir)} ${nn(q.m,q.keyPc,q.mode)} · key ${H.keyName(q.keyPc,q.mode)}`;
+ }
+ asked++;
+ $('main').textContent='Skip';$('again').disabled=false;$('find').disabled=false;
+ play(true);
+ showScore();
+}
+
+// plays the question; first=true starts the listening (or answering) time after it
+function play(first){
+ ensureAudio();silence();
+ const t=ctx.currentTime+0.08;let end=t;
+ if(drill==='match'){tone(q.t,t,1.2,0.42);end=t+1.2;$('prompt').textContent='Sing it back and hold it.'}
+ else if(drill==='hear'){tone(q.m,t,0.9,0.4);tone(q.t,t+1.0,0.9,0.4);end=t+1.9;$('prompt').textContent='Above or below?'}
+ else if(drill==='sing'||drill==='song'){keyChord(q.keyPc,q.mode,t,1.0);tone(q.m,t+1.2,1.2,0.42);end=t+2.4;$('prompt').textContent=`Sing the ${dirWord(q.dir)} and hold it.`}
+ else if(drill==='hold'){
+  tone(q.m,t,1.0,0.4);
+  const d=tone(q.m,t+1.0,7.0,0.2,'sine');drone=[d];end=t+1.0;
+  $('prompt').textContent=`Come in on the ${dirWord(q.dir)} and hold it.`;
+ }
+ if(!first&&phase!=='listen'&&phase!=='answer')return;
+ const wait=(end-ctx.currentTime)*1000+150;
+ phase='wait';
+ setTimeout(()=>{
+  if(phase!=='wait')return;
+  if(drill==='hear'){phase='answer';askHear('dir');return}
+  phase='listen';meter=E.holdMeter(drill==='hold'?3000:HOLD_MS);
+  listenFrom=performance.now();listenUntil=listenFrom+(drill==='hold'?6800:LISTEN_MS);lastT=listenFrom;
+  if(micOff())setResult(PM?'Mic is off. Turn it on at the top.':'Mic is off, so I can\'t hear you. Tap Find it to hear the answer.','bad');
+ },Math.max(0,wait));
+}
+
+function askHear(step){
+ const a=$('answers');a.hidden=false;
+ a.innerHTML=step==='dir'?'<button data-a="1">Above</button><button data-a="-1">Below</button>':'<button data-a="big">Big third</button><button data-a="small">Small third</button>';
+ $('prompt').textContent=step==='dir'?'Was the second note above or below?':'Big third or small third?';
+ a.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(step==='dir'){hearAns.dir=+b.dataset.a;askHear('size')}
+  else{hearAns.big=b.dataset.a==='big';scoreHear()}
+ });
+}
+function scoreHear(){
+ const c=E.checkHear(q,hearAns.dir,hearAns.big);
+ $('answers').hidden=true;
+ $('tNote').textContent=nn(q.m,q.keyPc,q.mode)+'→'+nn(q.t,q.keyPc,q.mode);
+ const what=`a ${E.sizeName(q.size)} ${q.dir>0?'up':'down'}`;
+ done(c.both,c.both?`Right: ${what}.`:`It was ${what}`+(c.dir?' (you had the direction right).':c.size?' (you had the size right).':'.'));
+}
+
+function done(ok,msg){
+ phase='done';silence();
+ if(ok)right++;
+ store.set('ear.scores',E.addScore(store.get('ear.scores',{}),drill,ok));
+ setResult(msg,ok?'good':'bad');
+ $('main').textContent=asked>=ROUND?'See score':'Next';
+ $('find').disabled=true;
+ showScore();
+}
+function finish(){
+ phase='idle';silence();
+ const pct=right/ROUND;
+ $('prompt').textContent=`${right} of ${ROUND}. `+(pct>=0.9?'Great ear.':pct>=0.6?'Good work. Go again to lock it in.':'Keep at it. Try Relaxed in Settings, or the Match drill first.');
+ setResult('','');setMeter(0);$('tNote').textContent='–';$('tSub').innerHTML='&nbsp;';
+ $('main').textContent='Go again';asked=0;right=0;warm=null;
+ $('again').disabled=true;$('find').disabled=true;
+ if(drill==='song'){setResult('Ready for the real thing? Open Harmony at the top.','good')}
+}
+
+$('main').onclick=()=>{
+ if(phase==='listen'||phase==='wait'||phase==='answer'){ // skip counts as a miss
+  done(false,`Skipped. It was ${q.t!=null?nn(q.t,q.keyPc,q.mode):''}.`);return;
+ }
+ next();
+};
+$('again').onclick=()=>{if(q)play(false)};
+// Find it: plays the answer, then the two together; the question still counts, marked as helped
+$('find').onclick=()=>{
+ if(!q||drill==='hear')return;
+ ensureAudio();helped=true;
+ const t=ctx.currentTime+0.05;
+ if(drill==='match'){tone(q.t,t,1.2,0.42)}
+ else{tone(q.t,t,1.0,0.42);tone(q.t,t+1.1,1.4,0.35);tone(q.m,t+1.1,1.4,0.22,'sine')}
+ $('tNote').textContent=nn(q.t,q.keyPc,q.mode);
+ if(phase==='listen')listenUntil=Math.max(listenUntil,performance.now()+LISTEN_MS);
+};
+
+// ---------- listening loop ----------
+let frame=0;
+function loop(){
+ requestAnimationFrame(loop);
+ const now=performance.now();
+ if(an&&!(frame++&1)){
+  an.getFloatTimeDomainData(buf);
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+  const f=rms>0.01?yin(buf,micSR):null;
+  if(f&&f>65&&f<1100){quiet=0;hist.push(f);if(hist.length>5)hist.shift();const med=[...hist].sort((x,y)=>x-y)[hist.length>>1];sung=69+12*Math.log2(med/ref)}
+  else if(++quiet>8){sung=null;hist=[]}
+ }
+ const you=$('you');you.classList.remove('ok','near','off');
+ if(sung==null){$('yNote').textContent='–';$('dirTxt').textContent=micOff()?'Mic is off':''}
+ else $('yNote').textContent=nn(Math.round(sung),q&&q.keyPc,q&&q.mode);
+ if(phase!=='listen'||!q){lastT=now;return}
+ const dt=Math.min(100,now-lastT);lastT=now;
+ let on=false;
+ if(sung!=null){
+  const c=H.centsFolded(sung,q.t),ac=Math.abs(c);
+  const k=ac<=tol?'ok':ac<=tol*2.5?'near':'off';you.classList.add(k);on=k==='ok';
+  $('dirTxt').textContent=on?'✓ On it':(c<0?'▲ Go up':'▼ Go down')+` (${Math.round(ac)} cents)`;
+ }
+ meter.add(dt,on);setMeter(meter.frac());
+ if(meter.done){
+  const name=nn(q.t,q.keyPc,q.mode);
+  $('tNote').textContent=name;
+  if(drill==='match')done(!helped,helped?`You got ${name}, with help.`:`Yes, ${name}.`);
+  else if(drill==='hold')done(!helped,`You held ${name} for 3 seconds`+(helped?', with help.':'.'));
+  else{ // hear the two lock together
+   const t=ctx.currentTime+0.25;tone(q.t,t,1.6,0.34);tone(q.m,t,1.6,0.24,'sine');
+   done(!helped,(helped?`You got ${name}, with help. `:`Yes, ${name}. `)+`Here it is with ${nn(q.m,q.keyPc,q.mode)}.`);
+  }
+ }else if(now>listenUntil){
+  const name=nn(q.t,q.keyPc,q.mode);$('tNote').textContent=name;
+  if(drill==='hold')done(false,`You held it for ${(meter.on/1000).toFixed(1)} of 3 seconds. The note was ${name}.`);
+  else{const t=ctx.currentTime+0.1;tone(q.t,t,1.2,0.42);done(false,`Not this time. It was ${name}. Listen, then try the next one.`)}
+ }
+}
+requestAnimationFrame(loop);
+
+function showScore(){
+ const day=store.get('ear.scores',{})[E.dayKey()]||{};
+ const NAMES={match:'Match',hear:'Hear',sing:'Sing',hold:'Hold',song:'Song'};
+ const today=Object.entries(day).map(([k,v])=>`${NAMES[k]||k} ${v[0]}/${v[1]}`).join(' · ');
+ $('score').textContent=(asked?`This round ${right} of ${asked}. `:'')+(today?'Today: '+today:'');
+}
+
+// opened from Harmony with #warmup:<song id>
+function fromHash(){
+ const h=decodeURIComponent(location.hash.slice(1));
+ const m=h.match(/^warmup:(.+)$/);
+ if(m){songId=m[1];drill='song';store.set('ear.drill','song');seg('drill',drill,v=>{drill=v;store.set('ear.drill',v);showDrill()});
+  const s=songs().find(x=>x.id===songId);if(s&&store.get('harmony.part','above')){dir=store.get('harmony.part','above')==='below'?-1:1;seg('dir',dir,v=>{dir=+v;store.set('ear.dir',dir);reset()})}
+  showDrill();}
+}
+addEventListener('hashchange',fromHash);
+
+// ---------- start (on its own page; inside Gig Bag the shared mic is used) ----------
+$('go').onclick=async()=>{
+ ensureAudio();try{await ctx.resume()}catch(e){}
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream);
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=60;
+  an=ctx.createAnalyser();an.fftSize=2048;src.connect(hp);hp.connect(an);micSR=ctx.sampleRate;buf=new Float32Array(an.fftSize);
+  $('start').hidden=true;
+  try{await navigator.wakeLock?.request('screen')}catch(e){}
+ }catch(e){
+  $('err').innerHTML='The microphone was blocked, so I can\'t hear you sing. The Hear drill still works.<br><button id="noMic" style="margin-top:12px">Carry on without the mic</button>';
+  $('noMic').onclick=()=>{$('start').hidden=true};
+ }
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx)ctx.resume().catch(()=>{})});
+
+showDrill();
+fromHash();
+}
+</script>
+</body>
+</html>
