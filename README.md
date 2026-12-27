@@ -54,3 +54,6 @@ Each page keeps its own address, so old home screen shortcuts still work. Each p
 
 ## Metronome
 metronome/: tempo 40-240 with buttons, slider or tap tempo, 1-7 beats in a bar with an accented first beat, start/stop. Settings save on the phone.
+
+## Chord shapes
+shapes/: a chord dictionary. Pick a root and chord type (15 types) and see every shape up the neck as diagrams, with root notes marked and a Play button. shapes-core.js holds the shapes as movable patterns (CAGED style) and checks each one note by note (all notes in the chord, the needed notes there, root lowest). Chords has a "See the ... shape" button that opens the chord it hears here (shapes/#C%23m7).

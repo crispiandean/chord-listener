@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
 <title>Gig Bag</title>
-<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, a chord listener and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
+<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, a chord listener, a chord shape dictionary and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -87,6 +87,10 @@ body.home .microw{margin-top:0;justify-content:flex-end}
    <a class="tool" href="#chords" data-tool="chords">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg></div>
     <div><b>Chords</b><span>Hear the chords in a song</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#shapes" data-tool="shapes">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M6 7h12M6 11h12M6 15h12"/><circle cx="10" cy="9" r="1.6"/><circle cx="14" cy="13" r="1.6"/></svg></div>
+    <div><b>Chord shapes</b><span>Every chord, in shapes up the neck</span></div><div class="go">›</div>
    </a>
    <a class="tool" href="#metronome" data-tool="metronome">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13z"/><path d="M12 15l5-9"/></svg></div>
@@ -185,7 +189,7 @@ function show(hash){
  $('head').innerHTML=GB.headHTML(m.id,true);
  if(!frames[m.hash]){
   const f=document.createElement('iframe');
-  f.src=m.page;f.title=m.label;f.setAttribute('allow','microphone; autoplay; screen-wake-lock');
+  f.src=m.page+(pendingArg[m.hash]?'#'+encodeURIComponent(pendingArg[m.hash]):'');delete pendingArg[m.hash];f.title=m.label;f.setAttribute('allow','microphone; autoplay; screen-wake-lock');
   $('frames').appendChild(f);frames[m.hash]=f;
  }
  Object.entries(frames).forEach(([k,f])=>f.classList.toggle('show',k===m.hash));
@@ -198,6 +202,15 @@ document.addEventListener('click',e=>{
  if(m&&m.mic&&!live())GigBagMic.get().catch(()=>{});
  else if(ctx&&ctx.state!=='running')ensureCtx().then(showMic);
 });
+// a tool can open another one with something to show, like Chords opening Shapes at the chord it heard
+window.GigBagOpen=(hash,arg)=>{
+ const m=MODES.find(x=>x.hash===hash);if(!m)return;
+ const f=frames[hash];
+ if(f){try{f.contentWindow.location.hash=encodeURIComponent(arg)}catch(e){f.src=m.page+'#'+encodeURIComponent(arg)}}
+ else{pendingArg[hash]=arg}
+ location.hash='#'+hash;
+};
+const pendingArg={};
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));showMic();
 }

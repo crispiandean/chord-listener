@@ -1,4 +1,4 @@
-// Gig Bag: the name, a link to the front page (gigbag/), one switch for Tuner, Harmony, Chords and Metronome,
+// Gig Bag: the name, a link to the front page (gigbag/), one switch for Tuner, Harmony, Chords, Shapes and Metronome,
 // and a shared microphone when a tool runs inside the Gig Bag front page (so the mic is asked for once).
 // Each tool page has <nav data-modebar data-mode="tune|harmony|chords|metronome"></nav> and loads this file.
 (function () {
@@ -9,6 +9,7 @@
     { id: 'tune', hash: 'tuner', label: 'Tuner', page: root + 'tuner/', mic: true },
     { id: 'harmony', hash: 'harmony', label: 'Harmony', page: root + 'tuner/harmony.html', mic: true },
     { id: 'chords', hash: 'chords', label: 'Chords', page: root, mic: true },
+    { id: 'shapes', hash: 'shapes', label: 'Shapes', page: root + 'shapes/', mic: false },
     { id: 'metronome', hash: 'metronome', label: 'Metronome', page: root + 'metronome/', mic: false }
   ];
 
@@ -26,7 +27,7 @@
     'font:600 15px/1 Inter,system-ui,-apple-system,sans-serif;color:inherit;text-decoration:none;opacity:.8}' +
     '.modebar a[aria-current="page"]{background:#ff8a3d;color:#140a02;opacity:1}' +
     '.gb-head a:focus-visible{outline:2px solid #ff8a3d;outline-offset:2px}' +
-    '@media (max-width:440px){.modebar a{padding:0 4px;font-size:13.5px}}';
+    '@media (max-width:520px){.modebar{gap:2px;padding:3px}.modebar a{padding:0 3px;font-size:12.5px}}';
 
   function addCss() {
     if (!document.getElementById('modebar-css')) {

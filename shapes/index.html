@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<title>Gig Bag · Shapes</title>
+<meta name="claude:search" content="A guitar chord dictionary: pick a root note and chord type and see the chord's shapes in different positions up the neck as fretboard diagrams, with root notes marked, note names, and a button to hear each shape strummed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700}
+button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
+.label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+#roots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#roots button{font:700 20px/1 "Barlow Condensed",sans-serif;padding:0}
+#types{display:flex;flex-wrap:wrap;gap:6px}
+#types button{font-size:15px;min-height:40px}
+h2{font:700 56px/1 "Barlow Condensed",sans-serif;margin:16px 0 2px}
+#info{color:var(--dim);font-size:15px;min-height:21px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px;display:flex;flex-direction:column;align-items:center}
+.card svg{width:100%;max-width:170px;height:auto;display:block}
+.card .nm{font-weight:600;font-size:14px;margin-top:4px;text-align:center}
+.card .sub{color:var(--dim);font-size:13px;text-align:center}
+.card button{margin-top:8px;min-height:38px;font-size:14px;width:100%}
+.note{color:var(--dim);font-size:14px;margin-top:18px}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="shapes"></nav>
+<main>
+ <div class="label">Root note</div>
+ <div id="roots" role="group" aria-label="Root note"></div>
+ <div class="label">Chord type</div>
+ <div id="types" role="group" aria-label="Chord type"></div>
+ <h2 id="title">C</h2>
+ <div id="info"></div>
+ <div id="cards"></div>
+ <p class="note">Orange dots are the root note. X means don't play that string and O means play it open. Every shape here was checked note by note against the chord, with the root as its lowest note.</p>
+</main>
+<script src="shapes-core.js"></script>
+<script>
+{
+const S=window.SC,$=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('shapes.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('shapes.'+k,JSON.stringify(v))}catch(e){}}};
+let root=store.get('root',0),type=store.get('type',''),bass=null;
+
+$('roots').innerHTML=S.NAMES.map((n,i)=>`<button data-r="${i}">${n}</button>`).join('');
+$('types').innerHTML=S.TYPES.map(t=>`<button data-t="${t.id}">${t.label}</button>`).join('');
+$('roots').onclick=e=>{const b=e.target.closest('button');if(!b)return;root=+b.dataset.r;bass=null;go()};
+$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;bass=null;go()};
+
+const name=()=>S.pcName(root)+type;
+function diagram(v){
+ const start=S.window5(v.frets),W=150,top=34,gap=28,x=i=>18+i*22.8,y=f=>top+(f-start+0.5)*gap;
+ let s=`<svg viewBox="0 0 ${W} 212" role="img" aria-label="${name()} ${v.shape}">`;
+ // frets and strings
+ for(let k=0;k<=5;k++){const yy=top+k*gap;s+=`<line x1="${x(0)}" y1="${yy}" x2="${x(5)}" y2="${yy}" stroke="${k===0&&start===1?'#eef1f4':'#3a434e'}" stroke-width="${k===0&&start===1?5:1.5}"/>`}
+ for(let i=0;i<6;i++)s+=`<line x1="${x(i)}" y1="${top}" x2="${x(i)}" y2="${top+5*gap}" stroke="#7d8794" stroke-width="${1.2+(5-i)*0.25}"/>`;
+ if(start>1)s+=`<text x="${x(5)+8}" y="${y(start)+5}" fill="#7d8794" font-size="13" font-family="Inter">${start}fr</text>`;
+ v.frets.forEach((f,i)=>{
+  if(f==null){s+=`<text x="${x(i)}" y="${top-10}" text-anchor="middle" fill="#7d8794" font-size="15" font-family="Inter">✕</text>`;return}
+  if(f===0){s+=`<circle cx="${x(i)}" cy="${top-15}" r="6" fill="none" stroke="#eef1f4" stroke-width="1.8"/>`;return}
+  const isRoot=S.mod(S.OPEN[i]+f-root,12)===0;
+  s+=`<circle cx="${x(i)}" cy="${y(f)}" r="9" fill="${isRoot?'#ff8a3d':'#eef1f4'}"/>`;
+ });
+ // note names under the strings
+ v.frets.forEach((f,i)=>{if(f==null)return;const pc=S.OPEN[i]+f;const r=S.mod(pc-root,12)===0;
+  s+=`<text x="${x(i)}" y="${top+5*gap+20}" text-anchor="middle" fill="${r?'#ff8a3d':'#a9b2bd'}" font-size="12" font-weight="600" font-family="Inter">${S.pcName(pc)}</text>`});
+ return s+'</svg>';
+}
+function go(){
+ store.set('root',root);store.set('type',type);
+ [...$('roots').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===root)));
+ [...$('types').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===type)));
+ const t=S.TYPES.find(x=>x.id===type);
+ $('title').textContent=name()+(bass!=null?'/'+S.pcName(bass):'');
+ const vs=S.voicings(root,type).filter(v=>v.check.ok);
+ $('info').textContent=`${vs.length} shapes, from the lowest on the neck. Notes: ${t.iv.map(i=>S.pcName(root+i)).join(', ')}.`+(bass!=null?` For /${S.pcName(bass)}, play ${S.pcName(bass)} as the lowest note.`:'');
+ $('cards').innerHTML=vs.map((v,k)=>{const lo=v.frets.filter(f=>f!=null&&f>0);const pos=lo.length?Math.min(...lo):0;
+  return `<div class="card">${diagram(v)}<div class="nm">${v.shape}</div><div class="sub">${pos===0||v.frets.includes(0)&&pos<=4?'Open position':'From fret '+pos}</div><button data-k="${k}">Play</button></div>`}).join('');
+ $('cards').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)strum(vs[+b.dataset.k].frets)};
+ const h='#'+encodeURIComponent(name()+(bass!=null?'/'+S.pcName(bass):''));
+ if(location.hash!==h)history.replaceState(null,'',h);
+}
+// a chord in the address, like #C%23m7, opens that chord (Chords uses this)
+function fromHash(){
+ const p=S.parseChord(decodeURIComponent(location.hash.slice(1)));
+ if(p){root=p.root;type=p.type;bass=p.bass;go();return true}return false;
+}
+addEventListener('hashchange',fromHash);
+if(!fromHash())go();
+
+let ctx=null;
+function strum(frets){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+ ctx.resume();const t0=ctx.currentTime+0.03;
+ frets.forEach((f,i)=>{if(f==null)return;const m=S.OPEN[i]+f,t=t0+i*0.035;
+  const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+  o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);lp.type='lowpass';lp.frequency.value=2600;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.28,t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+1.8);
+  o.connect(lp);lp.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+1.9)});
+}
+}
+</script>
+<script src="../modes.js"></script>
+</body>
+</html>

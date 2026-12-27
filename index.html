@@ -122,7 +122,7 @@ h2{font-size:22px;margin:28px 0 6px}
   <nav data-modebar data-mode="chords"></nav>
   <div class="top"><h1>Chord Listener</h1><div class="keyb">Likely key <b id="key">–</b> <span id="keyalt"></span></div></div>
   <div class="now">
-    <div><div class="big" id="big">–</div><div class="next" id="next">Press Listen with the song playing nearby.</div></div>
+    <div><div class="big" id="big">–</div><div class="next" id="next">Press Listen with the song playing nearby.</div><button id="shapeBtn" hidden style="margin-top:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,138,61,.7);background:transparent;color:#ff8a3d;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">See shape</button></div>
     <div class="meter" id="meter"></div>
   </div>
   <div class="ctrl">
@@ -826,5 +826,16 @@ if(window.claude&&claude.use){
 }
 </script>
 <script src="modes.js"></script>
+<script>
+// Gig Bag: a button under the chord it hears opens that chord in Shapes
+(function(){
+ const big=document.getElementById('big'),b=document.getElementById('shapeBtn');
+ if(!big||!b)return;
+ function upd(){const t=big.textContent.trim();const ok=/^[A-G]/.test(t);b.hidden=!ok;if(ok)b.textContent='See the '+t+' shape'}
+ new MutationObserver(upd).observe(big,{childList:true,characterData:true,subtree:true});upd();
+ b.onclick=()=>{const t=big.textContent.trim();let open=null;try{if(window.parent!==window)open=window.parent.GigBagOpen}catch(e){}
+  if(open)open('shapes',t);else location.href=(window.GigBag?window.GigBag.root:'./')+'shapes/#'+encodeURIComponent(t)};
+})();
+</script>
 </body>
 </html>
