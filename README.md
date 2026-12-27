@@ -1,10 +1,12 @@
-# Gig Bag (Chord Listener, tuner and harmony trainer)
+# Gig Bag (Chord Detector, tuner, harmony trainer, chord library and metronome)
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the four tools (Tuner, Harmony, Chords, Metronome) inside itself (#tuner, #harmony, #chords, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Chord Detector, Chord Library, Metronome) inside itself (#tuner, #harmony, #chords, #shapes, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
 
-## Chord Listener
+## Chord Detector (was Chord Listener)
+
+Cris renamed Chords to Chord Detector and Chord shapes to Chord Library on 27 Dec 2026. Web addresses and saved data keys are unchanged. On a phone the front page shows two tiles across so every tool fits on one screen.
 
 Cris's own chord listener (first version, 15 Dec 2026).
 
@@ -49,11 +51,11 @@ Live link: https://crispiandean.github.io/chord-listener/tuner/harmony.html (ope
 - Songs save on the phone (localStorage key harmony.songs.v1). Settings > Save backup file downloads them as JSON.
 
 ## Switching tools
-modes.js puts one switch at the top of every page: Tune (tuner/), Harmony (tuner/harmony.html) and Chords (this Chord Listener page).
+modes.js puts one switch at the top of every page: Tuner (tuner/), Harmony (tuner/harmony.html), Chord Detector (this page), Chord Library (shapes/) and Metronome (metronome/).
 Each page keeps its own address, so old home screen shortcuts still work. Each page asks for the microphone itself, so Safari may ask again when you switch.
 
 ## Metronome
 metronome/: tempo 40-240 with buttons, slider or tap tempo, 1-7 beats in a bar with an accented first beat, start/stop. Settings save on the phone.
 
-## Chord shapes
-shapes/: a chord dictionary. Pick a root and chord type (15 types) and see every shape up the neck as diagrams, with root notes marked and a Play button. shapes-core.js holds the shapes as movable patterns (CAGED style) and checks each one note by note (all notes in the chord, the needed notes there, root lowest). Chords has a "See the ... shape" button that opens the chord it hears here (shapes/#C%23m7).
+## Chord Library
+shapes/: a chord dictionary. Pick a root and chord type (15 types) and see every shape up the neck as diagrams, with root notes marked and a Play button. shapes-core.js holds the shapes as movable patterns (CAGED style) and checks each one note by note (all notes in the chord, the needed notes there, root lowest). Chord Detector has a "See ... in Chord Library" button that opens the chord it hears here (shapes/#C%23m7).

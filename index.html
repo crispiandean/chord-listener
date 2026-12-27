@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-title" content="Gig Bag">
 <link rel="apple-touch-icon" href="gigbag/apple-touch-icon.png">
 <meta name="application-name" content="Gig Bag">
-<title>Gig Bag · Chords</title>
+<title>Gig Bag · Chord Detector</title>
 <meta name="claude:search" content="A phone chord listener: it hears a song through the microphone, or reads a recording, and shows the chords as they change with the song's likely key and tempo. The chords become a bar-by-bar chart with numbered bars, beat slashes, section times and notes, plus editable chord lines with repeat signs, which can be saved or copied as a Song Finder entry. Dark stage look with a large chord readout and a twelve-note bar meter, like a chord recognition or chord detector app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -120,9 +120,9 @@ h2{font-size:22px;margin:28px 0 6px}
 <body>
 <section class="stage"><div class="wrap">
   <nav data-modebar data-mode="chords"></nav>
-  <div class="top"><h1>Chord Listener</h1><div class="keyb">Likely key <b id="key">–</b> <span id="keyalt"></span></div></div>
+  <div class="top"><h1>Chord Detector</h1><div class="keyb">Likely key <b id="key">–</b> <span id="keyalt"></span></div></div>
   <div class="now">
-    <div><div class="big" id="big">–</div><div class="next" id="next">Press Listen with the song playing nearby.</div><button id="shapeBtn" hidden style="margin-top:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,138,61,.7);background:transparent;color:#ff8a3d;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">See shape</button></div>
+    <div><div class="big" id="big">–</div><div class="next" id="next">Press Listen with the song playing nearby.</div><button id="shapeBtn" hidden style="margin-top:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,138,61,.7);background:transparent;color:#ff8a3d;font:600 14px Inter,system-ui,sans-serif;cursor:pointer">See in Chord Library</button></div>
     <div class="meter" id="meter"></div>
   </div>
   <div class="ctrl">
@@ -781,7 +781,7 @@ function sfEntry(c){
   const prog=Core.progression(Core.compress(tl.map(Core.name)));
   return {id:Core.slug(c.title),title:c.title,artist:c.artist,key:c.key,orig:c.key,acts:'O',progression:prog,
     blocks:[{p:'Key '+c.key+(c.grid?', about '+Math.round(c.grid.bpm)+' BPM, '+({4:'4/4',3:'3/4',2:'2/4',6:'6/8'}[c.grid.per])+'.':'.')},{table:[['Section','Chords'],...c.sections.map(s=>[s.name==='Song'?'Whole song':s.name,s.text])]},...notesP(),
-    {p:'From Chord Listener on '+d+'. Not confirmed: chords heard by the listener; check sus, add and slash chords by ear.'}]};
+    {p:'From Chord Detector on '+d+'. Not confirmed: chords heard by the listener; check sus, add and slash chords by ear.'}]};
 }
 function notesP(){const n=tl.filter(c=>c.note).map(c=>(c.sec||'Song')+': '+c.note);return n.length?[{p:'Notes: '+n.join('; ')}]:[]}
 function textChart(c){return c.title+(c.artist?' – '+c.artist:'')+'\nKey '+c.key+'\n\n'+c.sections.map(s=>s.name+': '+s.text).join('\n')}
@@ -827,11 +827,11 @@ if(window.claude&&claude.use){
 </script>
 <script src="modes.js"></script>
 <script>
-// Gig Bag: a button under the chord it hears opens that chord in Shapes
+// Gig Bag: a button under the chord it hears opens that chord in Chord Library
 (function(){
  const big=document.getElementById('big'),b=document.getElementById('shapeBtn');
  if(!big||!b)return;
- function upd(){const t=big.textContent.trim();const ok=/^[A-G]/.test(t);b.hidden=!ok;if(ok)b.textContent='See the '+t+' shape'}
+ function upd(){const t=big.textContent.trim();const ok=/^[A-G]/.test(t);b.hidden=!ok;if(ok)b.textContent='See '+t+' in Chord Library'}
  new MutationObserver(upd).observe(big,{childList:true,characterData:true,subtree:true});upd();
  b.onclick=()=>{const t=big.textContent.trim();let open=null;try{if(window.parent!==window)open=window.parent.GigBagOpen}catch(e){}
   if(open)open('shapes',t);else location.href=(window.GigBag?window.GigBag.root:'./')+'shapes/#'+encodeURIComponent(t)};

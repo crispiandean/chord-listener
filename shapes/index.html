@@ -9,7 +9,7 @@
 <meta name="application-name" content="Gig Bag">
 <link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
 <meta name="theme-color" content="#07090c">
-<title>Gig Bag · Shapes</title>
+<title>Gig Bag · Chord Library</title>
 <meta name="claude:search" content="A guitar chord dictionary: pick a root note and chord type and see the chord's shapes in different positions up the neck as fretboard diagrams, with root notes marked, note names, and a button to hear each shape strummed.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -95,7 +95,7 @@ function go(){
  const h='#'+encodeURIComponent(name()+(bass!=null?'/'+S.pcName(bass):''));
  if(location.hash!==h)history.replaceState(null,'',h);
 }
-// a chord in the address, like #C%23m7, opens that chord (Chords uses this)
+// a chord in the address, like #C%23m7, opens that chord (Chord Detector uses this)
 function fromHash(){
  const p=S.parseChord(decodeURIComponent(location.hash.slice(1)));
  if(p){root=p.root;type=p.type;bass=p.bass;go();return true}return false;
