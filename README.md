@@ -78,3 +78,9 @@ ear/: drills that build the note-finding Harmony needs, with the answers sung in
 
 ## Shared mic on iPhone (fix, 27 Dec 2026)
 Cris found Tuner and Chord Detector not hearing anything inside the front page on his iPhone. Likely cause: the front page made its audio after waiting for the mic permission, and iPhones only start audio straight from a tap, so it could stay asleep. Now the audio is made and woken in the tap itself, any tap inside a tool wakes it again (modes.js), the tuner says "Tap the screen to start listening" if it is asleep, and Chord Detector listens through the front page's audio (GigBagMic.analyser) instead of passing the mic stream into its own frame. Not yet confirmed on a real iPhone.
+
+## CAGED system (added 28 Dec 2026)
+Cris asked for the CAGED system, linked with the fretboard tools. scales/caged-core.js places the five major-chord shapes (C x32010, A x02220, G 320003, E 022100, D xx0232, the same shapes Chord Library draws) for any root up to fret 17, lowest first, and gives the major scale, major pentatonic or arpeggio box around each (the shape plus one fret below). A script checks every shape for all 12 roots: chord notes only, root lowest, the five in C-A-G-E-D order with no gap between them, and every box holding the whole scale within five frets.
+- Chord Library: for a major chord, "See all five CAGED shapes" shows them on one neck, coloured by shape; each major card has "See in CAGED". #C:caged:3 opens the fourth placed shape.
+- Scales: "CAGED shapes" beside "Numbered" for the major scale, major pentatonic and major arpeggio on guitar, with the chord notes ringed. #0:major:4:guitar:caged.
+- Fretboard Trainer: four CAGED drills (name the shape and chord, find a shape's root, tap the next shape up, all five shapes against the clock, best time per chord in fret.cagedBest). Guitar only.

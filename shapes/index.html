@@ -36,6 +36,22 @@ h2{font:700 56px/1 "Barlow Condensed",sans-serif;margin:16px 0 2px}
 .card .sub{color:var(--dim);font-size:13px;text-align:center}
 .card button{margin-top:8px;min-height:38px;font-size:14px;width:100%}
 .note{color:var(--dim);font-size:14px;margin-top:18px}
+#cgOpen{width:100%;margin-top:10px;font-weight:600}
+#cg{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin-top:12px}
+#cg h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:2px 0 4px}
+#cgList{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -12px 0;padding:2px 12px}
+#cgList::-webkit-scrollbar{display:none}
+#cgList button{flex:none;font-weight:700;line-height:1.15;border-left-width:6px}
+#cgList small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+#cgList [aria-pressed="true"] small{color:#140a02}
+#cgNeck{overflow-x:auto;margin:10px -12px 0;padding:0 12px;-webkit-overflow-scrolling:touch}
+.neck{display:block;font-family:Inter,sans-serif}
+.dot text{fill:#07090c}.dot circle{fill:#eef1f4}
+.dot.root circle{stroke:#ff8a3d;stroke-width:4}
+.dot.faint{opacity:.18}
+.cgrow{display:flex;gap:8px;margin-top:10px}.cgrow button{flex:1;font-size:14px}
+#cg p{color:var(--dim);font-size:14px;margin:8px 0 0}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -47,20 +63,34 @@ h2{font:700 56px/1 "Barlow Condensed",sans-serif;margin:16px 0 2px}
  <div id="types" role="group" aria-label="Chord type"></div>
  <h2 id="title">C</h2>
  <div id="info"></div>
+ <button id="cgOpen" hidden></button>
+ <div id="cg" hidden>
+  <h3 id="cgTitle"></h3>
+  <div class="small" id="cgSub" style="color:var(--dim);font-size:14px"></div>
+  <div id="cgList" role="group" aria-label="CAGED shapes"></div>
+  <div id="cgNeck"></div>
+  <div class="cgrow"><button id="cgPlay">Play this shape</button><button id="cgScale">Scale around it</button></div>
+  <p>The five shapes join end to end up the neck, always in the order C, A, G, E, D, then round again. Each colour is one shape, and notes ringed in orange are the root.</p>
+ </div>
  <div id="cards"></div>
  <p class="note">Orange dots are the root note. X means don't play that string and O means play it open. Every shape here was checked note by note against the chord, with the root as its lowest note.</p>
 </main>
 <script src="shapes-core.js"></script>
+<script src="../scales/neck-core.js"></script>
+<script src="../scales/caged-core.js"></script>
 <script>
 {
 const S=window.SC,$=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('shapes.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('shapes.'+k,JSON.stringify(v))}catch(e){}}};
 let root=store.get('root',0),type=store.get('type',''),bass=null;
+// CAGED: all five shapes of a major chord along one neck. cgSel: which placed shape is picked (-1 = all)
+const NK=window.NK,CG=window.CG;let cgOn=false,cgSel=-1;
+(function(){const st=document.createElement('style');st.textContent=CG.ORDER.map(l=>`.cg-${l} circle{fill:${CG.COLOURS[l]}}`).join('');document.head.appendChild(st)})();
 
 $('roots').innerHTML=S.NAMES.map((n,i)=>`<button data-r="${i}">${n}</button>`).join('');
 $('types').innerHTML=S.TYPES.map(t=>`<button data-t="${t.id}">${t.label}</button>`).join('');
-$('roots').onclick=e=>{const b=e.target.closest('button');if(!b)return;root=+b.dataset.r;bass=null;go()};
-$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;bass=null;go()};
+$('roots').onclick=e=>{const b=e.target.closest('button');if(!b)return;root=+b.dataset.r;bass=null;cgSel=-1;go()};
+$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;bass=null;cgSel=-1;go()};
 
 const name=()=>S.pcName(root)+type;
 function diagram(v){
@@ -89,15 +119,46 @@ function go(){
  $('title').textContent=name()+(bass!=null?'/'+S.pcName(bass):'');
  const vs=S.voicings(root,type).filter(v=>v.check.ok);
  $('info').textContent=`${vs.length} shapes, from the lowest on the neck. Notes: ${t.iv.map(i=>S.pcName(root+i)).join(', ')}.`+(bass!=null?` For /${S.pcName(bass)}, play ${S.pcName(bass)} as the lowest note.`:'');
+ const major=type===''&&bass==null;
  $('cards').innerHTML=vs.map((v,k)=>{const lo=v.frets.filter(f=>f!=null&&f>0);const pos=lo.length?Math.min(...lo):0;
-  return `<div class="card">${diagram(v)}<div class="nm">${v.shape}</div><div class="sub">${pos===0||v.frets.includes(0)&&pos<=4?'Open position':'From fret '+pos}</div><button data-k="${k}">Play</button></div>`}).join('');
- $('cards').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)strum(vs[+b.dataset.k].frets)};
- const h='#'+encodeURIComponent(name()+(bass!=null?'/'+S.pcName(bass):''));
+  const letter=major&&(v.shape.match(/^([CAGED]) shape$/)||[])[1];
+  return `<div class="card">${diagram(v)}<div class="nm">${v.shape}</div><div class="sub">${pos===0||v.frets.includes(0)&&pos<=4?'Open position':'From fret '+pos}</div><button data-k="${k}">Play</button>${letter?`<button data-cgl="${letter}" data-lo="${pos}">See in CAGED</button>`:''}</div>`}).join('');
+ $('cards').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)strum(vs[+b.dataset.k].frets);
+  const c=e.target.closest('button[data-cgl]');if(c){const pl=CG.places(root,17);cgSel=pl.findIndex(p=>p.letter===c.dataset.cgl&&Math.abs(p.lo-+c.dataset.lo)<=1);if(cgSel<0)cgSel=pl.findIndex(p=>p.letter===c.dataset.cgl);cgOn=true;go();$('cg').scrollIntoView({behavior:'smooth',block:'start'})}};
+ $('cgOpen').hidden=!major;$('cgOpen').textContent=cgOn?'Hide the CAGED shapes':`See all five CAGED shapes of ${name()}`;
+ $('cg').hidden=!(major&&cgOn);if(major&&cgOn)caged();
+ const h='#'+encodeURIComponent(name()+(bass!=null?'/'+S.pcName(bass):'')+(major&&cgOn?':caged'+(cgSel>=0?':'+cgSel:''):''));
  if(location.hash!==h)history.replaceState(null,'',h);
 }
-// a chord in the address, like #C%23m7, opens that chord (Chord Detector uses this)
+$('cgOpen').onclick=()=>{cgOn=!cgOn;go()};
+// the five shapes of a major chord on one neck, coloured by shape
+function caged(){
+ const pl=CG.places(root,17),frets=17,own={};
+ pl.forEach((p,i)=>p.notes.forEach(n=>{const k=n.s+'-'+n.f;if(!(k in own)||i===cgSel)own[k]=i}));
+ const dots=Object.entries(own).map(([k,i])=>{const [s,f]=k.split('-').map(Number),m=CG.OPEN[s]+f,p=pl[i];
+  const lit=cgSel<0||p.frets[s]===f&&i===cgSel||pl[cgSel].frets[s]===f;
+  return {s,f,text:S.pcName(m),cls:`cg-${(cgSel>=0&&pl[cgSel].frets[s]===f?pl[cgSel]:p).letter}`+(S.mod(m-root,12)===0?' root':'')+(lit?'':' faint')}});
+ $('cgTitle').textContent=`${name()}: the five CAGED shapes`;
+ $('cgSub').textContent=cgSel<0?'Tap a shape to pick it out.':`${pl[cgSel].letter} shape, frets ${pl[cgSel].lo} to ${pl[cgSel].hi}.`;
+ $('cgList').innerHTML=`<button data-i="-1" aria-pressed="${cgSel<0}">All<small>0–${frets}</small></button>`+pl.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===cgSel}" style="border-left-color:${CG.COLOURS[p.letter]}">${p.letter} shape<small>${p.lo}–${p.hi}</small></button>`).join('');
+ const x=$('cgNeck').scrollLeft;
+ $('cgNeck').innerHTML=NK.neckSVG({open:CG.OPEN,frets,dots,label:`${name()} in five CAGED shapes`});
+ $('cgNeck').scrollLeft=x;
+ if(cgSel>=0)NK.reveal($('cgNeck'),pl[cgSel].lo,pl[cgSel].hi,true);
+ $('cgPlay').disabled=cgSel<0;$('cgScale').disabled=cgSel<0;
+ const b=$('cgList').querySelector('[aria-pressed="true"]');if(b)$('cgList').scrollLeft=b.offsetLeft-$('cgList').clientWidth/2+b.offsetWidth/2;
+}
+$('cgList').onclick=e=>{const b=e.target.closest('button');if(!b)return;cgSel=+b.dataset.i;go()};
+$('cgPlay').onclick=()=>{const p=CG.places(root,17)[cgSel];if(p)strum(p.frets)};
+// opens the major scale around the picked shape in Scales (same list of shapes, so the same number)
+$('cgScale').onclick=()=>{if(cgSel<0)return;const arg=`${root}:major:${cgSel+1}:guitar:caged`,G=window.GigBag;
+ if(G&&G.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('scales',arg);else location.href=(G?G.root:'../')+'scales/#'+encodeURIComponent(arg)};
+// a chord in the address, like #C%23m7, opens that chord (Chord Detector uses this); #C:caged:2 opens its CAGED shapes
 function fromHash(){
- const p=S.parseChord(decodeURIComponent(location.hash.slice(1)));
+ const h=decodeURIComponent(location.hash.slice(1)),cm=h.match(/^([A-G][#b]?):caged(?::(-?\d+|[CAGED]))?$/);
+ if(cm){const p=S.parseChord(cm[1]);if(p){root=p.root;type='';bass=null;cgOn=true;
+  const pl=CG.places(root,17);cgSel=cm[2]==null?-1:/\d/.test(cm[2])?Math.min(pl.length-1,+cm[2]):pl.findIndex(x=>x.letter===cm[2]);go();return true}}
+ const p=S.parseChord(h);
  if(p){root=p.root;type=p.type;bass=p.bass;go();return true}return false;
 }
 addEventListener('hashchange',fromHash);

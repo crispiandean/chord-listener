@@ -66,6 +66,9 @@ main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
   <select id="drill" aria-label="Drill">
    <option value="name">Name the note</option><option value="find">Find the note</option><option value="clock">Beat the clock</option><option value="play">Play the note</option>
    <option value="thirds">Thirds and fifths</option><option value="triads">Triads</option><option value="scales">Scale gaps</option>
+   <optgroup label="CAGED (guitar)">
+    <option value="cg-name">Name the CAGED shape</option><option value="cg-find">Find the shape</option><option value="cg-next">Next shape up</option><option value="cg-five">Five shapes against the clock</option>
+   </optgroup>
   </select>
   <select id="inst" aria-label="Guitar or bass"></select>
  </div>
@@ -84,10 +87,11 @@ main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
 </main>
 <script src="../modes.js"></script>
 <script src="../scales/neck-core.js"></script>
+<script src="../scales/caged-core.js"></script>
 <script src="fret-core.js"></script>
 <script>
 {
-const N=window.NK,F=window.FC,GB=window.GigBag,$=id=>document.getElementById(id);
+const N=window.NK,F=window.FC,CG=window.CG,GB=window.GigBag,$=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const ROUND=10,rnd=Math.random;
 let tab=store.get('fret.tab','explore'),drill=store.get('fret.drill','name'),inst=store.get('fret.inst','guitar');
@@ -185,7 +189,7 @@ function progress(){
 }
 
 // ---------- Train ----------
-let q=null,phase='idle',asked=0,right=0,prev=null,auto=null;
+let q=null,phase='idle',asked=0,right=0,prev=null,auto=null,prevL=null;
 const HELP={
  name:'A dot lights up on the neck. Tap its name.',
  find:'I name a note. Tap every place it sits on the lit strings.',
@@ -193,17 +197,32 @@ const HELP={
  play:'I name a note and a string. Play it, and I listen through the mic. I check the pitch, but I can\'t hear which string you used.',
  thirds:'From the orange root, tap its third, then its fifth. Anywhere on the neck counts.',
  triads:'Build the chord with one note on each of the three lit strings, within a four-fret reach.',
- scales:'A scale or arpeggio position with three notes missing. Tap them in.'
+ scales:'A scale or arpeggio position with three notes missing. Tap them in.',
+ 'cg-name':'A major chord shape lights up. Tap which CAGED shape it is, then which chord.',
+ 'cg-find':'I name a chord and a CAGED shape. Tap a root note of that shape where it sits on the neck.',
+ 'cg-next':'I show one shape. Tap a root note of the next shape up the neck. They always go C, A, G, E, D, then round again.',
+ 'cg-five':'Play one chord in all five shapes, from the lowest up. Play each shape on your guitar, then tap Got it. The clock runs until the fifth.'
 };
-const frets=()=>drill==='scales'?17:['thirds','triads'].includes(drill)?12:maxF;
+const isCaged=()=>drill.startsWith('cg-');
+const frets=()=>drill==='scales'||isCaged()?17:['thirds','triads'].includes(drill)?12:maxF;
+// CAGED drills use the guitar's standard tuning
+function needGuitar(){
+ if(!isCaged()||inst==='guitar')return false;
+ dots=[];neck(12,{});$('box').onclick=null;
+ head('CAGED is for guitar','The five shapes come from guitar chords, so switch to Guitar for these drills.');
+ btn('b1','Switch to guitar',()=>{inst='guitar';store.set('fret.inst',inst);showSeg();show()});btn('b2');return true;
+}
 function intro(){
+ if(needGuitar())return;
  dots=[];neck(frets(),{strings:$('opts').hidden?null:strs[inst]});$('box').onclick=null;
  head($('drill').selectedOptions[0].text,HELP[drill]);
  btn('b1','Start',()=>next());btn('b2');showScore();
 }
 function next(){
  clearTimeout(auto);
+ if(needGuitar())return;
  if(drill==='clock'){clock();return}
+ if(drill==='cg-five'){five();return}
  if(asked>=ROUND){end();return}
  if(drill==='play'&&!micOn()){askMic();return}
  asked++;say('');link();$('names').hidden=true;phase='ask';
@@ -250,8 +269,29 @@ function clock(){
  });
 }
 function mark(p,ok){spots=F.mark(spots,inst,p.s,p.f,ok);store.set('fret.spots',spots)}
+// Five shapes against the clock: one chord in all five CAGED shapes, lowest first; best time kept per chord
+function five(){
+ const r=Math.floor(rnd()*12),run=CG.run(r),nm=N.pcName(r),best=store.get('fret.cagedBest',{});
+ let i=0,t0=performance.now();phase='ask';link();say('');
+ const secs=()=>((performance.now()-t0)/1000).toFixed(1);
+ const showShape=()=>{const p=run[i];dots=p.notes.map(n=>D(n,N.mod(n.m-r,12)===0?'root':''));neck(17,{label:`${nm} ${p.letter} shape`});N.reveal($('box'),p.lo,p.hi,true);
+  ensure();p.notes.forEach((n,k)=>tone(n.m,ctx.currentTime+0.03+k*0.035,1.4))};
+ const h=()=>{const p=run[i];head(`${nm}: ${p.letter} shape`,`Shape ${i+1} of 5 · frets ${p.lo} to ${p.hi} · ${secs()} s`)};
+ const over=done=>{
+  clearInterval(clockT);phase='idle';
+  if(!done){head('Stopped',`You got through ${i} of 5 shapes of ${nm}.`);say('');}
+  else{const t=+secs(),b=best[r],top=!b||t<b;if(top){best[r]=t;store.set('fret.cagedBest',best)}
+   store.set('fret.scores',F.addScore(store.get('fret.scores',{}),drill,true));
+   head(`${t} seconds`,top?(b?`New best for ${nm}. The old one was ${b} seconds.`:`Your first time for ${nm}.`):`Your best for ${nm} is ${b} seconds.`);
+   say('The shapes went '+run.map(p=>p.letter).join(', ')+'.','good');}
+  link(`See all five ${nm} shapes in Chord Library`,()=>openTool('shapes','shapes/',nm+':caged'));
+  btn('b1','Go again',()=>next());btn('b2');showScore();
+ };
+ showShape();h();clearInterval(clockT);clockT=setInterval(h,100);
+ btn('b1','Got it',()=>{if(++i>=5){over(true);return}showShape();h()});btn('b2','Stop',()=>over(false));
+}
 function showScore(){
- const day=store.get('fret.scores',{})[F.dayKey()]||{},L={name:'Name',find:'Find',play:'Play',clock:'Clock',thirds:'Thirds',triads:'Triads',scales:'Scales'};
+ const day=store.get('fret.scores',{})[F.dayKey()]||{},L={name:'Name',find:'Find',play:'Play',clock:'Clock',thirds:'Thirds',triads:'Triads',scales:'Scales','cg-name':'CAGED name','cg-find':'CAGED find','cg-next':'CAGED next','cg-five':'CAGED five'};
  const t=Object.entries(day).map(([k,v])=>`${L[k]} ${v[0]}/${v[1]}`).join(' · ');
  $('score').textContent=(asked?`Question ${asked} of ${ROUND}, ${right} right. `:'')+(t?'Today: '+t:'');
 }
@@ -331,6 +371,58 @@ const MAKE={
     if(c.notes&&c.reach){dots=taps.map(x=>D(x,N.mod(x.m-r,12)===0?'root':'good'));draw();finish(true,`Yes, that's ${name}: ${taps.map(x=>N.pcName(x.m)).join(', ')}.`,true)}
     else{const got=F.identify(taps.map(x=>x.m));finish(false,c.notes?'Right notes, but more than four frets apart.':`You played ${taps.map(x=>N.pcName(x.m)).join(', ')}`+(got.kind==='chord'?`, which is ${got.name}.`:'.'))}
    });else btn('b2')};
+ },
+ 'cg-name'(){
+  const r=Math.floor(rnd()*12),pl=CG.places(r,15).filter(p=>p.letter!==prevL),p=F.pick(pl,rnd),idx=CG.places(r,17).findIndex(x=>x.letter===p.letter&&x.lo===p.lo),nm=N.pcName(r);prevL=p.letter;
+  dots=p.notes.map(n=>D(n,'','?'));neck(17,{label:'A chord shape'});N.reveal($('box'),p.lo,p.hi);
+  head('Which CAGED shape is this?',`A major chord, frets ${p.lo} to ${p.hi}.`);
+  let stage=1;const grid=html=>{$('names').innerHTML=html;$('names').hidden=false};
+  grid(CG.ORDER.map(l=>`<button data-l="${l}">${l}</button>`).join(''));
+  const reveal=cls=>{dots=p.notes.map(n=>D(n,N.mod(n.m-r,12)===0?'root':cls));neck(17,{label:`${nm} ${p.letter} shape`})};
+  q={tell:`It's the ${p.letter} shape of ${nm}.`,answer(){reveal('');link(`See all five ${nm} shapes in Chord Library`,()=>openTool('shapes','shapes/',`${nm}:caged:${idx}`))}};
+  $('names').onclick=e=>{const b=e.target.closest('button');if(!b||phase!=='ask')return;
+   if(stage===1){
+    if(b.dataset.l===p.letter){b.classList.add('good');stage=2;ensure();p.notes.forEach((n,k)=>tone(n.m,ctx.currentTime+0.03+k*0.035,1.4));
+     head(`Yes, the ${p.letter} shape. Which chord?`,`The root is on the ${sname(p.rootString)} string at fret ${p.rootFret}.`);
+     grid(N.NAMES.map((n,i)=>`<button data-pc="${i}">${n}</button>`).join(''))}
+    else{b.classList.add('bad');const g=$('names').querySelector(`[data-l="${p.letter}"]`);if(g)g.classList.add('good');finish(false,`Not the ${b.dataset.l} shape.`)}
+   }else{
+    if(+b.dataset.pc===r){b.classList.add('good');reveal('good');link(`See all five ${nm} shapes in Chord Library`,()=>openTool('shapes','shapes/',`${nm}:caged:${idx}`));finish(true,`Yes, the ${p.letter} shape of ${nm}.`,true)}
+    else{b.classList.add('bad');const g=$('names').querySelector(`[data-pc="${r}"]`);if(g)g.classList.add('good');finish(false,`Not ${N.pcName(+b.dataset.pc)}.`)}
+   }};
+ },
+ 'cg-find'(){
+  const r=Math.floor(rnd()*12),nm=N.pcName(r),all=CG.places(r,15),L=F.pick(CG.ORDER.filter(l=>l!==prevL),rnd),want=all.filter(p=>p.letter===L);prevL=L;
+  let miss=0;dots=[];const draw=()=>neck(17,{taps:true,label:'Tap the root'});draw();$('box').scrollLeft=0;
+  head(`Find the ${L} shape of ${nm}`,`Tap a root note (${nm}) of that shape. Slide the neck to see it all.`);
+  const show=p=>{dots=p.notes.map(n=>D(n,N.mod(n.m-r,12)===0?'root':'good'));draw();N.reveal($('box'),p.lo,p.hi,true)};
+  q={tell:`Here's the ${L} shape.`,answer(){show(want[0])}};
+  onTap(t=>{
+   const hit=want.find(p=>CG.isRootOf(p,r,t.s,t.f));
+   if(hit){show(hit);link(`See all five ${nm} shapes in Chord Library`,()=>openTool('shapes','shapes/',`${nm}:caged:${CG.places(r,17).findIndex(x=>x.letter===L&&x.lo===hit.lo)}`));
+    if(miss)q.tell='';finish(!miss,(miss?'Found it. ':'Yes. ')+`The ${L} shape of ${nm} is frets ${hit.lo} to ${hit.hi}.`,true);return}
+   miss++;addDot(t,'bad');draw();
+   const other=all.find(p=>CG.isRootOf(p,r,t.s,t.f));
+   say(other?`That ${nm} is the root of the ${other.letter} shape. Try again.`:N.mod(t.m-r,12)===0?`That's a ${nm}, but not one the ${L} shape uses. Try again.`:`That's ${N.pcName(t.m)}. Try again.`,'bad');
+  });
+ },
+ 'cg-next'(){
+  const r=Math.floor(rnd()*12),nm=N.pcName(r),pl=CG.places(r,17);
+  const ok=pl.map((p,i)=>i).filter(i=>i+1<pl.length&&pl[i].hi<=13&&pl[i+1].letter===CG.nextLetter(pl[i].letter)&&pl[i].letter!==prevL);
+  const i=F.pick(ok.length?ok:[0],rnd),cur=pl[i],nx=pl[i+1];prevL=cur.letter;
+  let miss=0;dots=cur.notes.map(n=>D(n,N.mod(n.m-r,12)===0?'root':''));
+  const draw=()=>neck(17,{taps:true,label:'Tap the root'});draw();N.reveal($('box'),cur.lo,Math.min(17,cur.hi+4));
+  head(`This is the ${cur.letter} shape of ${nm}`,`Tap a root note (${nm}) of the next shape up the neck.`);
+  const both=()=>{dots=cur.notes.map(n=>D(n,N.mod(n.m-r,12)===0?'root':'')).concat(nx.notes.filter(n=>!cur.notes.some(c=>c.s===n.s&&c.f===n.f)).map(n=>D(n,N.mod(n.m-r,12)===0?'root':'good')));draw();N.reveal($('box'),cur.lo,nx.hi,true)};
+  q={tell:`Next is the ${nx.letter} shape, in green.`,answer(){both()}};
+  onTap(t=>{
+   if(CG.isRootOf(nx,r,t.s,t.f)){both();link(`See all five ${nm} shapes in Chord Library`,()=>openTool('shapes','shapes/',`${nm}:caged:${i+1}`));
+    if(miss)q.tell='';finish(!miss,(miss?'Got there. ':'Yes. ')+`After the ${cur.letter} shape comes the ${nx.letter} shape, frets ${nx.lo} to ${nx.hi}.`,true);return}
+   if(cur.frets[t.s]===t.f){say('That one is in the shape you can see. Go higher up the neck.');return}
+   miss++;addDot(t,'bad');draw();
+   const other=pl.find(p=>CG.isRootOf(p,r,t.s,t.f));
+   say(other?`That's the root of the ${other.letter} shape. The one straight after ${cur.letter} is ${nx.letter}.`:`That's ${N.pcName(t.m)}. Look for ${nm}.`,'bad');
+  });
  },
  scales(){
   const t=F.pick(N.SCALES.concat(N.ARPS),rnd),k=Math.floor(rnd()*12),pos=F.pick(N.positions(open(),k,t),rnd);
