@@ -45,9 +45,18 @@
     return 20 * Math.log10(ra) + 2.0;
   }
 
+  // C-weighting in dB (IEC 61672).
+  function cWeightDb(f) {
+    if (f <= 0) return -200;
+    const f2 = f * f;
+    const rc = (12194 ** 2 * f2) / ((f2 + 20.6 ** 2) * (f2 + 12194 ** 2));
+    return 20 * Math.log10(rc) + 0.06;
+  }
+  function weightDb(f, w) { return w === 'C' ? cWeightDb(f) : w === 'Z' ? 0 : aWeightDb(f); }
+
   // spectrumDb: Float32Array of dBFS per FFT bin (as from AnalyserNode.getFloatFrequencyData)
   // Returns power per 1/3-octave GEQ band in dB, plus A-weighted overall level in dBFS.
-  function bandLevels(spectrumDb, sampleRate, fftSize) {
+  function bandLevels(spectrumDb, sampleRate, fftSize, weighting) {
     const binHz = sampleRate / fftSize;
     const n = spectrumDb.length;
     const bands = new Float64Array(GEQ_BANDS.length);
@@ -69,7 +78,7 @@
     for (let b = 1; b < n; b++) {
       const f = b * binHz;
       if (f < 20 || f > 20000) continue;
-      aSum += Math.pow(10, (spectrumDb[b] + aWeightDb(f)) / 10);
+      aSum += Math.pow(10, (spectrumDb[b] + weightDb(f, weighting)) / 10);
     }
     return { bands, aWeightedDbfs: 10 * Math.log10(aSum + 1e-20) };
   }
@@ -125,7 +134,8 @@
   // Stateful detector: feed it one frame at a time; it smooths, holds and picks one problem.
   class Detector {
     constructor(opts = {}) {
-      this.limit = opts.limit ?? 98;          // dB(A), user's loudness limit
+      this.limit = opts.limit ?? 98;
+      this.weighting = opts.weighting || 'A'; // 'A', 'C' or 'Z'          // dB(A), user's loudness limit
       this.calOffset = opts.calOffset ?? 120; // dBFS -> rough dB SPL (typical phone MEMS mic)
       this.quietDb = opts.quietDb ?? 70;      // below this, no tone tips (band not playing)
       this.smooth = null;                      // smoothed band levels
@@ -140,7 +150,7 @@
     update(spectrumDb, sampleRate, fftSize, t) {
       const dt = this.lastFrameT == null ? 0.1 : Math.min(1, Math.max(0.01, t - this.lastFrameT));
       this.lastFrameT = t;
-      const { bands, aWeightedDbfs } = bandLevels(spectrumDb, sampleRate, fftSize);
+      const { bands, aWeightedDbfs } = bandLevels(spectrumDb, sampleRate, fftSize, this.weighting);
       const spl = aWeightedDbfs + this.calOffset;
 
       // Smoothing: level ~1 s, tone balance ~4 s (so single hits and fills don't trigger tips).
@@ -217,7 +227,7 @@
     }
   }
 
-  const api = { GEQ_BANDS, ZONES, fmtHz, nearestGeqBand, aWeightDb, bandLevels, zoneExcess, peakBandInZone, findNarrowPeak, Detector };
+  const api = { GEQ_BANDS, ZONES, fmtHz, nearestGeqBand, aWeightDb, cWeightDb, weightDb, bandLevels, zoneExcess, peakBandInZone, findNarrowPeak, Detector };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LSA = api;
 })(typeof window !== 'undefined' ? window : globalThis);

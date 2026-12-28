@@ -13,6 +13,7 @@
   let deskId = store.get('desk', 'qu16');
   let limit = store.get('limit', 98);
   let cal = store.get('cal', 120);
+  let weighting = store.get('weighting', 'A');
   let ctx = null, stream = null, analyser = null, buf = null, raf = null, wakeLock = null;
   let detector = null, running = false;
   let snoozeUntil = 0;
@@ -319,7 +320,7 @@
       analyser.connect(mute); mute.connect(ctx.destination);
       buf = new Float32Array(analyser.frequencyBinCount);
       tdBuf = new Float32Array(analyser.fftSize);
-      detector = new Detector({ limit, calOffset: cal });
+      detector = new Detector({ limit, calOffset: cal, weighting });
       running = true; startedAt = performance.now(); gotSignal = false; silentWarned = false;
       $('startBtn').textContent = 'Pause';
       setStatus('Audio ' + ctx.state + ' · ' + Math.round(ctx.sampleRate / 100) / 10 + ' kHz · waiting for sound');
@@ -375,7 +376,7 @@
     lastT = t;
     if (!checkSignal() && !gotSignal) return;
     analyser.getFloatFrequencyData(buf);
-    detector.limit = limit; detector.calOffset = cal;
+    detector.limit = limit; detector.calOffset = cal; detector.weighting = weighting;
     const snap = detector.update(buf, ctx.sampleRate, analyser.fftSize, t);
     showLevel(snap.level);
     if (isFinite(snap.levelNow) && snap.levelNow > maxLevel) { maxLevel = snap.levelNow; $('dbMax').textContent = Math.round(maxLevel); }
@@ -392,13 +393,20 @@
 
   // ---------- Controls ----------
   function setLimit(v) { limit = v; store.set('limit', v); $('limitVal').textContent = v + ' dB'; $('limitShow').textContent = v + ' dB (change in Settings)'; }
+  function setWeighting(w) {
+    if (w !== weighting && isFinite(maxLevel)) { maxLevel = -Infinity; $('dbMax').textContent = '--'; }
+    weighting = w; store.set('weighting', w);
+    $('unit').textContent = 'dB(' + w + ')';
+    document.querySelectorAll('.wbtn').forEach(b => b.classList.toggle('on', b.dataset.w === w));
+  }
   function setCal(v) { cal = v; store.set('cal', v); $('calVal').textContent = (v - 120 >= 0 ? '+' : '') + (v - 120) + ' dB'; }
 
   function init() {
     buildDeskPicker();
     buildReference();
     buildStrip();
-    setLimit(limit); setCal(cal);
+    setLimit(limit); setCal(cal); setWeighting(weighting);
+    document.querySelectorAll('.wbtn').forEach(b => b.onclick = () => setWeighting(b.dataset.w));
     showLevel(NaN);
     $('startBtn').onclick = () => (running ? stop() : start());
     $('snoozeBtn').onclick = () => {

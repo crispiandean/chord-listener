@@ -51,6 +51,11 @@
   .zone.lit .zl { color: var(--amber); font-weight: 600; }
   .buttons { display:flex; gap:10px; margin-bottom: 12px; }
   .buttons button { flex:1; padding: 16px 10px; font-size: 18px; font-weight: 600; }
+  .stickybar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 4px; margin: 0 -2px; }
+  .stickybar .buttons { margin-bottom: 4px; }
+  .wrow { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .wbtn { padding: 8px 14px; font-size: 15px; border-radius: 10px; }
+  .wbtn.on { background:#24303f; border-color:#5b8def; }
   #startBtn { background:#1d4ed8; border-color:#2b5ff0; }
   .setting { display:flex; align-items:center; justify-content:space-between; gap:10px; padding: 8px 0; }
   .setting .lab { font-size: 16px; } .setting .sub { font-size: 13px; color: var(--dim); }
@@ -94,9 +99,18 @@
   </div>
 
   <section id="listen" class="page">
+    <div class="stickybar">
+      <div class="buttons">
+        <button id="startBtn">Start listening</button>
+        <button id="snoozeBtn">Snooze tips 2 min</button>
+      </div>
+      <div id="status"></div>
+    </div>
     <div class="card">
-      <div class="levelrow"><span id="db">--</span><span class="unit">dB(A)</span><span class="maxbox">Max <b id="dbMax">--</b><button id="maxReset" class="mini">Reset</button></span></div>
+      <div class="levelrow"><span id="db">--</span><span id="unit" class="unit">dB(A)</span><span class="maxbox">Max <b id="dbMax">--</b><button id="maxReset" class="mini">Reset</button></span></div>
       <div class="meter"><div id="levelBar" class="levelbar green"></div><div id="limitMark"></div></div>
+      <div class="wrow"><span class="small">Weighting</span>
+        <button class="wbtn" data-w="A">A</button><button class="wbtn" data-w="C">C</button><button class="wbtn" data-w="Z">Z (flat)</button></div>
       <div class="small" style="margin-top:6px">Phone mic reading: a rough guide, not a calibrated sound level meter. Limit <span id="limitShow"></span>.</div>
     </div>
     <div class="card spec">
@@ -105,11 +119,6 @@
     </div>
     <div id="tip" class="tip ok"><div id="tipTitle">Ready</div><div id="tipText">Pick your desk above, then press Start listening.</div></div>
     <div class="card"><div id="strip"></div></div>
-    <div class="buttons">
-      <button id="startBtn">Start listening</button>
-      <button id="snoozeBtn">Snooze tips 2 min</button>
-    </div>
-    <div id="status"></div>
   </section>
 
   <section id="presets" class="page" hidden>
@@ -162,17 +171,18 @@
         <div class="stepper"><button id="calDown">−</button><span id="calVal"></span><button id="calUp">+</button></div></div>
     </div>
     <div class="card small">
+      <p><b>A, C or Z.</b> dB(A) follows how loud it sounds to the ear and is what most venue and council limits use. dB(C) counts the bass more, so it reads higher with a loud kick and bass. Z is flat. The phone mic under-reads deep bass, so C and Z will still read low on the bottom end. Your limit applies to whichever one you pick.</p>
       <p><b>How it works.</b> The phone listens to the whole room, compares the sound with a rough balanced-band shape, and shows one tip at a time. A problem has to last about 3 seconds before a tip shows, and each tip stays at least 6 seconds.</p>
       <p><b>What it can't do.</b> It can't pick out instruments, so you choose the channel. It only hears where the phone is. The phone mic under-reads deep bass, and the dB number is a guide, not a legal reading. If the room sounds good, the room wins.</p>
       <p><b>Tips.</b> Keep the phone out of your pocket, mic facing the stage, away from the desk fan. Add it to your Home Screen from Safari's Share menu.</p>
-      <p>Version 2 (28 Dec 2026).</p>
+      <p>Version 3 (28 Dec 2026).</p>
       <p>Nothing is sent anywhere. Your desk choice and settings stay on this phone.</p>
     </div>
   </section>
 
-  <script src="analysis.js?v=2"></script>
-  <script src="desks.js?v=2"></script>
-  <script src="presets.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="analysis.js?v=3"></script>
+  <script src="desks.js?v=3"></script>
+  <script src="presets.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
