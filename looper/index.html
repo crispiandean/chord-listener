@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<title>Gig Bag · Looper</title>
+<meta name="claude:search" content="A practice looper for a gigging guitarist: record a part in time with the metronome after a bar of count-in clicks, it loops straight away, then stack more layers over it with a volume and mute for each, undo and redo, and a line-up test that measures the phone's delay so layers stay in time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--rec:#ff4d4d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:46px;padding:0 12px;cursor:pointer;white-space:nowrap}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+main{max-width:520px;margin:0 auto;padding:4px 14px 24px;display:flex;flex-direction:column;gap:10px}
+h1{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:8px 0 0}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:center}
+select{font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:46px;padding:0 10px}
+.row.tempo{grid-template-columns:46px minmax(0,1fr) 46px auto;grid-auto-flow:row}
+.tempo button{font-size:24px;padding:0}
+#bpm{text-align:center;font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#bpm small{font:500 15px Inter,sans-serif;color:var(--dim)}
+#tap{font-size:15px;padding:0 12px}
+.tog[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
+#locked{color:var(--dim);font-size:13px;margin:-4px 2px 0;display:none}
+#loop{position:relative;height:54px;border-radius:14px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+#fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,138,61,.22)}
+#loop.rec #fill{background:rgba(255,77,77,.28)}
+#ticks{position:absolute;inset:0}
+#ticks i{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+#ticks i.bar{width:2px;background:#3a4450}
+#head{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--warm);display:none}
+#loop.rec #head{background:var(--rec)}
+#big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 34px/1 "Barlow Condensed",sans-serif;pointer-events:none}
+#status{min-height:42px;text-align:center;font-size:15px;color:var(--ink)}
+#meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#meter i{display:block;height:100%;width:0;background:#4cd17a}
+#rec{min-height:70px;border-radius:999px;font-weight:700;font-size:22px;background:var(--rec);border-color:var(--rec);color:#1a0303;display:flex;align-items:center;justify-content:center;gap:10px}
+#rec .dot{width:16px;height:16px;border-radius:50%;background:#1a0303}
+#rec.cancel{background:var(--panel);color:var(--ink);border-color:var(--rec)}
+#rec.cancel .dot{background:var(--rec)}
+#rec.finish{background:var(--warm);border-color:var(--warm);color:#140a02}
+#rec.finish .dot{border-radius:3px;background:#140a02}
+#clear.sure{border-color:var(--rec);color:var(--rec)}
+#layers{display:flex;flex-direction:column;gap:6px}
+.layer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 8px 6px 12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.layer b{font-weight:600;font-size:15px}
+.layer input{width:100%;margin:0;accent-color:var(--warm)}
+.layer button{min-height:38px;padding:0 10px;font-size:14px}
+.layer button[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
+.layer.muted b,.layer.muted input{opacity:.4}
+.box{padding:10px 12px;border-radius:16px;border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.box h2{margin:0;font:700 19px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+#latTxt{font-size:14px;color:var(--dim)}
+#latTxt b{color:var(--ink)}
+.nudge{display:grid;grid-template-columns:minmax(0,1fr) 46px auto 46px;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+.nudge button{min-height:38px;padding:0}
+#latNum{min-width:52px;text-align:center}
+.small{color:var(--dim);font-size:13px;margin:0}
+#msg{color:var(--warm);font-size:14px;text-align:center;min-height:0;margin:0}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="looper"></nav>
+<main>
+ <h1>Looper</h1>
+ <div class="row tempo">
+  <button id="down" aria-label="Slower">−</button>
+  <div id="bpm" aria-live="polite">100 <small>BPM</small></div>
+  <button id="up" aria-label="Faster">+</button>
+  <button id="tap">Tap tempo</button>
+ </div>
+ <div class="row">
+  <select id="bars" aria-label="Loop length">
+   <option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="0">Free length</option>
+  </select>
+  <select id="bpb" aria-label="Beats in a bar">
+   <option value="2">2 beats</option><option value="3">3 beats</option><option value="4">4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option><option value="7">7 beats</option>
+  </select>
+ </div>
+ <div class="row">
+  <button id="countIn" class="tog" aria-pressed="true">Count-in</button>
+  <button id="click" class="tog" aria-pressed="true">Click on</button>
+ </div>
+ <p id="locked">Clear the loop to change the tempo or length.</p>
+ <div id="loop" aria-hidden="true"><div id="fill"></div><div id="ticks"></div><div id="head"></div><div id="big"></div></div>
+ <div id="meter" aria-hidden="true"><i></i></div>
+ <div id="status" aria-live="polite"></div>
+ <button id="rec"><span class="dot"></span><span id="recTxt">Record</span></button>
+ <p id="msg" role="status"></p>
+ <div class="row">
+  <button id="play" disabled>Play</button>
+  <button id="undo" disabled>Undo</button>
+  <button id="redo" disabled>Redo</button>
+  <button id="clear" disabled>Clear</button>
+ </div>
+ <div id="layers"></div>
+ <div class="box">
+  <h2>Line-up test</h2>
+  <div id="latTxt"></div>
+  <div class="row">
+   <button id="testSpk">Speaker test</button>
+   <button id="testHp">Headphones test</button>
+  </div>
+  <p class="small">A phone hears you a little late. The speaker test plays eight clicks and times them; take headphones out and keep the room quiet. With headphones, the headphones test counts you in, then you strum muted strings on each of the next eight clicks. Run it again if you change headphones.</p>
+  <div class="nudge"><span>Fine-tune</span><button id="earlier" aria-label="5 milliseconds earlier">−5</button><span id="latNum">0 ms</span><button id="later" aria-label="5 milliseconds later">+5</button></div>
+ </div>
+ <p class="small">Use wired headphones for layers. Without them the mic hears the loop from the speaker and records it into each new layer. Bluetooth headphones add their own delay, so run the headphones test with them.</p>
+</main>
+<script src="../modes.js"></script>
+<script src="loop-core.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const GB=window.GigBag, PM=GB.parentMic, LP=window.LP;
+const mstore={get(k,d){try{const v=localStorage.getItem('metronome.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('metronome.'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('looper.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('looper.'+k,JSON.stringify(v))}catch(e){}}};
+const MAX_LAYERS=8, MAX_SEC=60;
+
+// the tempo and beats are the Metronome's, so the two stay matched
+let bpm=mstore.get('bpm',100), bpb=mstore.get('bpb',4);
+let bars=store.get('bars',4), countIn=store.get('countIn',true), clickOn=store.get('click',true);
+let latMs=store.get('latency',null); // null: not lined up yet
+if(![2,3,4,5,6,7].includes(bpb))bpb=4;
+
+let ctx=null,sr=48000,rec=null,recIn=null,sink=null,master=null,micStream=null,built=null;
+let state='idle'; // idle countin rec1 rec1free play arm over stopped test
+let layers=[],redo=[],T0=0,lenF=0,cur=null,odStart=0,testInfo=null,wake=null,level=0;
+let clickK=0,clickTimer=null;
+
+function msg(t){$('msg').textContent=t||''}
+function nowF(){return Math.round(ctx.currentTime*sr)}
+function guessMs(){return ctx?Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000)+15:40}
+function latF(){return Math.round((latMs==null?guessMs():latMs)/1000*sr)}
+function beatsInLoop(){return bars*bpb}
+function stepF(){return lenF/beatsInLoop()}
+
+// ---------- settings ----------
+function setBpm(v){bpm=Math.max(40,Math.min(240,Math.round(v)));mstore.set('bpm',bpm);draw()}
+function locked(){return layers.length>0||redo.length>0||state!=='idle'}
+$('down').onclick=()=>!locked()&&setBpm(bpm-1);
+$('up').onclick=()=>!locked()&&setBpm(bpm+1);
+let taps=[];
+$('tap').onclick=()=>{
+ if(locked())return;
+ const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];
+ taps.push(now);if(taps.length>6)taps.shift();
+ if(taps.length>=2){const g=taps.slice(1).map((t,i)=>t-taps[i]);setBpm(60000/(g.reduce((a,b)=>a+b,0)/g.length))}
+};
+$('bars').onchange=()=>{bars=+$('bars').value;store.set('bars',bars);draw()};
+$('bpb').onchange=()=>{bpb=+$('bpb').value;mstore.set('bpb',bpb);draw()};
+$('countIn').onclick=()=>{countIn=!countIn;store.set('countIn',countIn);draw()};
+$('click').onclick=()=>{clickOn=!clickOn;store.set('click',clickOn);if(clickOn)resetClicks();draw()};
+// the Metronome page may change the tempo while this one is open
+addEventListener('storage',e=>{
+ if(locked()||!e.key)return;
+ if(e.key==='metronome.bpm')bpm=mstore.get('bpm',bpm);
+ if(e.key==='metronome.bpb'){const b=mstore.get('bpb',bpb);if([2,3,4,5,6,7].includes(b))bpb=b}
+ draw();
+});
+
+// ---------- audio ----------
+function micLive(){return !!micStream&&micStream.getAudioTracks().some(t=>t.readyState==='live')}
+// Called straight from a tap: phones only start sound and the mic from a tap, so nothing waits before the audio is woken.
+async function ensureAudio(){
+ if(PM){
+  try{PM.wake()}catch(e){}
+  const s=await PM.get();await PM.wake();
+  const c=PM.context();
+  if(c!==ctx){ctx=c;built=null;recIn=null}
+  if(s!==micStream){if(recIn){try{PM.drop(recIn)}catch(e){}}recIn=null;micStream=s}
+ }else{
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+  const p=ctx.resume();
+  if(!micLive()){const r=await GB.getStream();micStream=r.stream;if(recIn){try{recIn.disconnect()}catch(e){}}recIn=null}
+  await p;
+ }
+ sr=ctx.sampleRate;
+ if(!built)built=build();
+ await built;
+ if(!recIn){
+  // inside Gig Bag the shared mic feeds an analyser, which passes the sound straight on to the recorder
+  recIn=PM?PM.analyser(2048):ctx.createMediaStreamSource(micStream);
+  if(!recIn)throw new Error('nomic');
+  recIn.connect(rec);
+ }
+}
+async function build(){
+ sink=ctx.createGain();sink.gain.value=0;sink.connect(ctx.destination);
+ master=ctx.createGain();master.connect(ctx.destination);
+ const W=PM?window.parent:window;
+ try{
+  if(!ctx.audioWorklet||!W.AudioWorkletNode)throw new Error('noworklet');
+  if(!ctx.__gbLooperMod)ctx.__gbLooperMod=ctx.audioWorklet.addModule(new URL('rec-worklet.js',location.href).href);
+  await ctx.__gbLooperMod;
+  rec=new W.AudioWorkletNode(ctx,'gb-looper-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});
+  rec.port.onmessage=e=>onChunk(e.data.f,e.data.d);
+ }catch(e){
+  ctx.__gbLooperMod=null;
+  const bs=2048;rec=ctx.createScriptProcessor(bs,1,1);
+  rec.onaudioprocess=ev=>onChunk(Math.round(ev.playbackTime*sr)-bs,new Float32Array(ev.inputBuffer.getChannelData(0)));
+ }
+ rec.connect(sink);
+}
+// recordings: each takes the frames from a to b as the mic's chunks come in
+const caps=[];
+function capture(a,maxLen){
+ const c={a,b:a+maxLen,out:new Float32Array(maxLen)};
+ c.p=new Promise(r=>c.res=r);
+ c.end=len=>{c.b=c.a+Math.max(1,Math.min(len,maxLen))};
+ c.cancel=()=>{const i=caps.indexOf(c);if(i>=0)caps.splice(i,1);c.res(null)};
+ caps.push(c);return c;
+}
+function onChunk(f,d){
+ let pk=0;for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>pk)pk=v}
+ level=Math.max(pk,level);
+ const e=f+d.length;
+ for(let i=caps.length-1;i>=0;i--){
+  const c=caps[i],s=Math.max(f,c.a),t=Math.min(e,c.b);
+  if(t>s)c.out.set(d.subarray(s-f,t-f),s-c.a);
+  if(e>=c.b){caps.splice(i,1);c.res(c.out.subarray(0,c.b-c.a))}
+ }
+}
+
+// ---------- clicks ----------
+function click(tF,strong,vol){
+ const t=tF/sr,o=ctx.createOscillator(),g=ctx.createGain();
+ o.type='square';o.frequency.value=strong?1760:1100;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||(strong?0.7:0.4),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.06);
+}
+function wantClick(){
+ if(!ctx||bars===0)return false;
+ if(state==='countin'||state==='rec1')return true;
+ return clickOn&&(state==='play'||state==='arm'||state==='over');
+}
+function resetClicks(){if(ctx&&lenF)clickK=Math.ceil((nowF()+0.02*sr-T0)/stepF())}
+function clickTick(){
+ if(!wantClick())return;
+ const st=stepF(),until=nowF()+0.12*sr;
+ let t=T0+clickK*st;
+ while(t<until){
+  if(t>=nowF())click(Math.round(t),((clickK%bpb)+bpb)%bpb===0);
+  clickK++;t=T0+clickK*st;
+ }
+}
+clickTimer=setInterval(clickTick,25);
+
+// ---------- layers and playback ----------
+function makeLayer(data){
+ const buf=ctx.createBuffer(1,lenF,sr);
+ if(buf.copyToChannel)buf.copyToChannel(data.length===lenF?data:data.slice(0,lenF),0);else buf.getChannelData(0).set(data.subarray(0,lenF));
+ const gain=ctx.createGain();gain.connect(master);
+ return {buf,gain,vol:1,mute:false,src:null,n:0};
+}
+let layerNo=0;
+function addLayer(l){l.n=l.n||++layerNo;layers.push(l);setGain(l);renderLayers()}
+function startSource(l,atF){
+ const s=ctx.createBufferSource();s.buffer=l.buf;s.loop=true;s.connect(l.gain);
+ s.start(atF/sr,LP.offset(atF,T0,lenF)/sr);l.src=s;
+}
+function stopSource(l){try{l.src&&l.src.stop()}catch(e){}try{l.src&&l.src.disconnect()}catch(e){}l.src=null}
+function setGain(l){l.gain.gain.value=l.mute?0:l.vol}
+function playing(){return state==='play'||state==='arm'||state==='over'}
+async function lockScreen(on){
+ if(on){try{if(!wake)wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+ else{try{wake&&wake.release()}catch(e){}wake=null}
+}
+function play(){
+ if(!layers.length)return;
+ try{PM?PM.wake():ctx.resume()}catch(e){}
+ T0=nowF()+Math.round(0.06*sr);
+ layers.forEach(l=>startSource(l,T0));
+ state='play';resetClicks();lockScreen(true);draw();
+}
+function stop(){
+ cancelRec();
+ layers.forEach(stopSource);
+ state=layers.length?'stopped':'idle';lockScreen(false);draw();
+}
+
+// ---------- recording ----------
+async function recordFirst(){
+ redo=[];renderLayers();msg('');
+ if(bars===0){
+  T0=nowF()+Math.round(0.05*sr);lenF=0;state='rec1free';
+  cur=capture(T0+latF(),MAX_SEC*sr);
+  lockScreen(true);draw();
+  const data=await cur.p;cur=null;
+  if(!data){return}
+  if(lenF===0)lenF=data.length; // ran to the limit
+  finishFirst(data);
+  return;
+ }
+ lenF=LP.loopFrames(bars,bpb,bpm,sr);
+ if(lenF>MAX_SEC*sr){lenF=0;msg('That loop is over a minute long. Pick fewer bars or a faster tempo.');return}
+ const start=nowF()+Math.round(0.15*sr);
+ T0=countIn?start+Math.round(bpb*stepF()):start;
+ state=countIn?'countin':'rec1';
+ clickK=countIn?-bpb:0;
+ cur=capture(T0+latF(),lenF);
+ lockScreen(true);draw();
+ const data=await cur.p;cur=null;
+ if(!data)return;
+ finishFirst(data);
+}
+function finishFirst(data){
+ layerNo=0;
+ const l=makeLayer(data);addLayer(l);
+ state='play';
+ startSource(l,Math.max(nowF()+Math.round(0.02*sr),T0+lenF));
+ resetClicks();draw();
+}
+function finishFree(){
+ const len=nowF()-T0;
+ if(len<0.5*sr){msg('That was too short for a loop. Keep going, then press Finish loop.');return}
+ lenF=len;cur.end(len);
+ msg('');
+}
+function armLayer(){
+ if(layers.length>=MAX_LAYERS){msg(`That's ${MAX_LAYERS} layers, the most this looper keeps. Undo one to add another.`);return}
+ msg('');
+ if(state==='stopped'){play()}
+ odStart=LP.nextStart(nowF(),T0,lenF,Math.round(0.3*sr));
+ state='arm';
+ const c=cur=capture(odStart+latF(),lenF);
+ draw();
+ c.p.then(data=>{
+  if(cur===c)cur=null;
+  if(!data)return;
+  const l=makeLayer(data);addLayer(l);
+  state='play';
+  startSource(l,nowF()+Math.round(0.02*sr));
+  draw();
+ });
+}
+function cancelRec(){
+ if(cur){const c=cur;cur=null;c.cancel()}
+ if(state==='countin'||state==='rec1'||state==='rec1free'){state=layers.length?'stopped':'idle';if(!layers.length)lenF=0;lockScreen(false)}
+ else if(state==='arm'||state==='over')state='play';
+}
+
+$('rec').onclick=async()=>{
+ if(state==='test')return;
+ if(state==='countin'||state==='rec1'||state==='arm'||state==='over'){cancelRec();draw();return}
+ if(state==='rec1free'){finishFree();return}
+ try{await ensureAudio()}catch(e){micError(e);return}
+ if(state==='idle')recordFirst();
+ else if(state==='play'||state==='stopped')armLayer();
+};
+$('play').onclick=()=>{if(!ctx)return;playing()?stop():play()};
+$('undo').onclick=()=>{
+ if(!layers.length)return;
+ cancelRec();
+ const l=layers.pop();stopSource(l);redo.push(l);
+ if(!layers.length){layers.forEach(stopSource);state='idle';lockScreen(false)}
+ renderLayers();draw();
+};
+$('redo').onclick=()=>{
+ if(!redo.length||state==='test')return;
+ const l=redo.pop();
+ if(state==='idle')state='stopped';
+ addLayer(l);
+ if(playing())startSource(l,nowF()+Math.round(0.02*sr));
+ draw();
+};
+let clearT=null;
+$('clear').onclick=()=>{
+ const b=$('clear');
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Sure?';clearTimeout(clearT);clearT=setTimeout(()=>{b.classList.remove('sure');b.textContent='Clear'},3000);return}
+ clearTimeout(clearT);b.classList.remove('sure');b.textContent='Clear';
+ cancelRec();layers.forEach(l=>{stopSource(l);try{l.gain.disconnect()}catch(e){}});
+ layers=[];redo=[];lenF=0;state='idle';lockScreen(false);msg('');renderLayers();draw();
+};
+function micError(e){
+ const n=e&&e.name;
+ msg(n==='NotAllowedError'||n==='SecurityError'?'The mic is blocked. Allow the microphone for this site in your browser settings, then try again.':
+  'I couldn\'t start the mic. Check no other app is using it, then try again.');
+}
+
+// ---------- line-up test ----------
+async function lineUp(mode){
+ if(state!=='idle'&&state!=='stopped'&&state!=='play'){return}
+ try{await ensureAudio()}catch(e){micError(e);return}
+ if(playing())stop();
+ const back=state;msg('');
+ const spk=mode==='spk',gap=spk?0.5:0.75,lead=spk?0:4,n=8,search=spk?0.45:0.6;
+ const start=nowF()+Math.round(0.4*sr),clicks=[];
+ for(let i=0;i<lead+n;i++){const t=start+Math.round(i*gap*sr);click(t,i<lead?i===0:true,spk?0.9:0.6);if(i>=lead)clicks.push(t)}
+ const a=clicks[0]-Math.round(0.05*sr),len=clicks[n-1]-a+Math.round((search+0.05)*sr);
+ testInfo={spk,start,lead,gap,end:a+len};state='test';draw();
+ const c=cur=capture(a,len);
+ const data=await c.p;if(cur===c)cur=null;
+ state=back;testInfo=null;
+ if(!data){draw();return}
+ const r=LP.measure(data,sr,clicks.map(t=>t-a),search,spk?0.012:0.035);
+ if(r.ok){latMs=r.ms;store.set('latency',latMs);msg(`Lined up: your phone hears ${latMs} ms late. New layers will be moved back by that much.`)}
+ else if(!r.found)msg(spk?'I couldn\'t hear the clicks. Take the headphones out, turn the volume up and try again.':'I couldn\'t hear the strums. Strum a little harder, close to the phone, on each click.');
+ else msg(spk?'The clicks came back uneven, so I kept the old setting. Try again somewhere quieter.':'The strums were too uneven to line up, so I kept the old setting. Try again, right on each click.');
+ draw();
+}
+$('testSpk').onclick=()=>lineUp('spk');
+$('testHp').onclick=()=>lineUp('hp');
+function nudge(d){latMs=Math.max(0,Math.min(600,(latMs==null?guessMs():latMs)+d));store.set('latency',latMs);draw()}
+$('earlier').onclick=()=>nudge(-5);
+$('later').onclick=()=>nudge(5);
+
+// ---------- drawing ----------
+function renderLayers(){
+ $('layers').innerHTML=layers.map((l,i)=>`<div class="layer${l.mute?' muted':''}" data-i="${i}"><b>Layer ${i+1}</b><input type="range" min="0" max="1.5" step="0.05" value="${l.vol}" aria-label="Layer ${i+1} volume"><button aria-pressed="${l.mute}">Mute</button></div>`).join('');
+ [...$('layers').children].forEach(row=>{
+  const l=layers[+row.dataset.i];
+  row.querySelector('input').oninput=e=>{l.vol=+e.target.value;setGain(l)};
+  row.querySelector('button').onclick=e=>{l.mute=!l.mute;setGain(l);e.target.setAttribute('aria-pressed',String(l.mute));row.classList.toggle('muted',l.mute)};
+ });
+ draw();
+}
+function drawTicks(){
+ const n=bars===0?0:beatsInLoop(),key=n+'/'+bpb;
+ if($('ticks').dataset.k===key)return;$('ticks').dataset.k=key;
+ let h='';for(let i=1;i<n;i++)h+=`<i class="${i%bpb===0?'bar':''}" style="left:${i/n*100}%"></i>`;
+ $('ticks').innerHTML=h;
+}
+function draw(){
+ const lk=locked();
+ $('bpm').innerHTML=`${bpm} <small>BPM</small>`;$('bars').value=String(bars);$('bpb').value=String(bpb);
+ ['down','up','tap','bars','bpb'].forEach(id=>$(id).disabled=lk);
+ $('countIn').disabled=lk||bars===0;
+ $('countIn').setAttribute('aria-pressed',String(countIn&&bars!==0));$('click').setAttribute('aria-pressed',String(clickOn&&bars!==0));
+ $('click').disabled=bars===0;$('click').textContent=clickOn?'Click on':'Click off';
+ $('locked').style.display=lk&&state!=='test'?'block':'none';
+ const b=$('rec'),t=$('recTxt');b.className='';
+ if(state==='countin'||state==='rec1'||state==='arm'||state==='over'){b.className='cancel';t.textContent='Cancel'}
+ else if(state==='rec1free'){b.className='finish';t.textContent='Finish loop'}
+ else t.textContent=layers.length?'Add a layer':'Record';
+ b.disabled=state==='test';
+ $('play').disabled=!layers.length||state==='test'||state==='countin'||state==='rec1'||state==='rec1free';
+ $('play').textContent=playing()?'Stop':'Play';
+ $('undo').disabled=!layers.length||state==='test';$('redo').disabled=!redo.length||state==='test';
+ $('clear').disabled=(!layers.length&&!redo.length)||state==='test';
+ $('testSpk').disabled=$('testHp').disabled=state==='test'||!(state==='idle'||state==='stopped'||state==='play');
+ const lat=latMs==null?guessMs():latMs;
+ $('latNum').textContent=lat+' ms';
+ $('latTxt').innerHTML=latMs==null?`Not lined up yet, so I'm guessing <b>${lat} ms</b>. Run a test for tighter layers.`:`Lined up at <b>${latMs} ms</b>.`;
+ drawTicks();frame();
+}
+function bar(pos){return Math.floor(pos*bars)+1}
+function frame(){
+ const loop=$('loop'),fill=$('fill'),head=$('head'),big=$('big');
+ let st='',bigTxt='',pos=-1,recNow=false;
+ const L=layers.length;
+ if(!ctx||state==='idle'){
+  st=redo.length?'Press Redo to bring the last layer back, or Record to start again.':bars===0?'Press Record, play your part, then press Finish loop at the end.':
+   `Press Record. ${countIn?'You get one bar of clicks, then it records':'It records'} ${bars} bar${bars>1?'s':''} and loops straight away.`;
+ }else{
+  const now=nowF();
+  if(state==='countin'){
+   const beat=Math.floor((now-(T0-bpb*stepF()))/stepF())+1;
+   bigTxt=String(Math.max(1,Math.min(bpb,beat)));st='Get ready…';
+   if(now>=T0)state='rec1';
+  }
+  if(state==='rec1'){pos=Math.min(1,Math.max(0,(now-T0)/lenF));recNow=true;st=`Recording layer 1 · bar ${Math.min(bars,bar(pos))} of ${bars}`}
+  else if(state==='rec1free'){const s=Math.max(0,(now-T0)/sr);recNow=true;pos=Math.min(1,s/MAX_SEC);st=`Recording · ${s.toFixed(1)} s · press Finish loop at the end`}
+  else if(state==='arm'){
+   pos=LP.offset(now,T0,lenF)/lenF;
+   if(now>=odStart)state='over';
+   else{const left=Math.ceil((odStart-now)/(bars?stepF():sr));st=`Layer ${L+1} starts at the top of the loop`;bigTxt=String(left)}
+  }
+  if(state==='over'){pos=Math.min(1,Math.max(0,(now-odStart)/lenF));recNow=true;st=bars?`Recording layer ${L+1} · bar ${Math.min(bars,bar(pos))} of ${bars}`:`Recording layer ${L+1}`}
+  else if(state==='play'){pos=LP.offset(now,T0,lenF)/lenF;st=bars?`Playing · bar ${bar(pos)} of ${bars} · ${L} layer${L>1?'s':''}`:`Playing · ${L} layer${L>1?'s':''}`}
+  else if(state==='stopped')st='Stopped. Press Play, or Add a layer to record over it.';
+  else if(state==='test'&&testInfo){
+   if(testInfo.spk)st='Line-up test: stay quiet while the clicks play.';
+   else{const i=Math.floor((now-testInfo.start)/(testInfo.gap*sr));st=i<testInfo.lead?'Line-up test: listen to the count-in…':'Strum muted strings on each click.';bigTxt=i<testInfo.lead&&i>=0?String(i+1):''}
+   pos=Math.min(1,Math.max(0,(now-testInfo.start)/(testInfo.end-testInfo.start)));
+  }
+ }
+ loop.classList.toggle('rec',recNow);
+ fill.style.width=pos>=0?(pos*100)+'%':'0';
+ head.style.display=pos>=0?'block':'none';head.style.left=(pos*100)+'%';
+ big.textContent=bigTxt;
+ if($('status').textContent!==st)$('status').textContent=st;
+ $('meter').firstChild.style.width=Math.min(100,level*140)+'%';level*=0.85;
+ // the button text follows the state changes made here
+ const t=$('recTxt');
+ if((state==='rec1'||state==='over')&&t.textContent!=='Cancel')draw();
+}
+(function loopDraw(){frame();requestAnimationFrame(loopDraw)})();
+draw();
+}
+</script>
+</body>
+</html>

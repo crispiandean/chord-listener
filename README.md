@@ -1,8 +1,8 @@
-# Gig Bag (tuner, harmony trainer, ear trainer, chord detector, chord library and metronome)
+# Gig Bag (tuner, harmony trainer, ear trainer, chord detector, chord library, scales, fretboard trainer, metronome and looper)
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #scales, #fretboard, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome, Looper) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #scales, #fretboard, #metronome, #looper), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active, wake, context, analyser, drop). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
 
 ## Scales and Fretboard Trainer (added 28 Dec 2026)
 
@@ -84,3 +84,12 @@ Cris asked for the CAGED system, linked with the fretboard tools. scales/caged-c
 - Chord Library: for a major chord, "See all five CAGED shapes" shows them on one neck, coloured by shape; each major card has "See in CAGED". #C:caged:3 opens the fourth placed shape.
 - Scales: "CAGED shapes" beside "Numbered" for the major scale, major pentatonic and major arpeggio on guitar, with the chord notes ringed. #0:major:4:guitar:caged.
 - Fretboard Trainer: four CAGED drills (name the shape and chord, find a shape's root, tap the next shape up, all five shapes against the clock, best time per chord in fret.cagedBest). Guitar only.
+
+## Looper (added 29 Dec 2026)
+- looper/ records a part and loops it: 1, 2, 4 or 8 bars at the Metronome's saved tempo and beats (metronome.bpm, metronome.bpb), or a free length ended with Finish loop (up to a minute). One bar of count-in clicks, which can be turned off; the click can be on or off while looping.
+- Add a layer records one pass over the loop, starting at the top of the next loop. Up to 8 layers, each with a volume and Mute, plus Undo, Redo, Clear (two taps), Play and Stop. Tempo and length are locked until the loop is cleared.
+- Timing: looper/rec-worklet.js passes the mic's samples with the audio frame they arrived on, so each recording is cut to exact loop frames. Inside Gig Bag it records from the shared mic (through an analyser, which passes the sound on) on the front page's audio; on its own page it asks for the mic itself. Falls back to a ScriptProcessor where AudioWorklet is missing.
+- Line-up test: the phone hears you late, so recordings are moved back by a measured delay (looper.latency, in ms). The speaker test plays eight clicks and times them through the mic (no headphones). The headphones test counts in four clicks, then times muted strums on the next eight. Fine-tune in 5 ms steps. Before a test it guesses from the browser's own latency figures plus 15 ms.
+- Use wired headphones when layering, or the speaker's sound is recorded into each layer. loop-core.js holds the sums (loop length, offsets, the delay measure) for testing.
+- The modebar now has five tools to a row.
+- Not tried on a real iPhone: how late it hears, and whether the speaker plays quieter while the mic is on.
