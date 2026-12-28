@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Sound Helper">
+<meta name="theme-color" content="#0b0d10">
+<title>Live Sound Helper</title>
+<style>
+  :root { --bg:#0b0d10; --panel:#161a20; --line:#2a3039; --text:#f2f4f7; --dim:#9aa4b2; --green:#2ecc71; --amber:#f5a623; --red:#ff4d4f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system, system-ui, sans-serif; -webkit-text-size-adjust:100%; }
+  body { padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  header { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  h1 { font-size:18px; margin:0; font-weight:600; }
+  select, button, input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  select { padding: 10px 12px; font-size: 16px; max-width: 62%; }
+  .tabs { display:flex; gap:8px; margin: 8px 0 12px; }
+  .tabs button { flex:1; padding: 12px; font-size: 16px; }
+  .tabs button.on { background:#24303f; border-color:#3d5a80; }
+  .card { background: var(--panel); border:1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .levelrow { display:flex; align-items:baseline; gap:10px; }
+  #db { font-size: 72px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 20px; color: var(--dim); }
+  .meter { position:relative; height: 18px; background:#0f1216; border-radius: 9px; margin-top: 10px; overflow:hidden; }
+  .maxbox { margin-left:auto; font-size:15px; color:var(--dim); display:flex; align-items:center; gap:6px; }
+  .maxbox b { color: var(--text); font-size: 20px; font-variant-numeric: tabular-nums; }
+  button.mini { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .spec { padding: 10px 10px 6px; }
+  .spechead { display:flex; justify-content:space-between; font-size:14px; color:var(--dim); margin: 0 4px 6px; }
+  .dim { color: var(--dim); }
+  #spec { width:100%; height:180px; display:block; }
+  .levelbar { height:100%; width:0; transition: width .15s; }
+  .levelbar.green { background: var(--green); } .levelbar.amber { background: var(--amber); } .levelbar.red { background: var(--red); }
+  #limitMark { position:absolute; top:0; bottom:0; width:3px; background:#fff; opacity:.8; }
+  .tip { border-radius: 16px; padding: 16px; margin-bottom: 12px; min-height: 150px; border: 2px solid var(--line); }
+  .tip.ok { background:#10261a; border-color:#1f5c3a; }
+  .tip.warn { background:#2e2410; border-color: var(--amber); }
+  .tip.urgent { background:#3a1214; border-color: var(--red); }
+  #tipTitle { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  #tipText { font-size: 21px; line-height: 1.35; }
+  #strip { display:flex; gap:6px; height: 130px; }
+  .zone { flex:1; display:flex; flex-direction:column; align-items:center; }
+  .track { position:relative; flex:1; width:100%; background:#0f1216; border-radius: 8px; overflow:hidden; }
+  .mid { position:absolute; left:0; right:0; top:50%; height:1px; background:#3a4250; }
+  .bar { position:absolute; left:15%; right:15%; background:#4a5a70; border-radius: 4px; }
+  .zone.lit .bar { background: var(--amber); }
+  .zl { font-size: 13px; color: var(--dim); margin-top: 4px; }
+  .zone.lit .zl { color: var(--amber); font-weight: 600; }
+  .buttons { display:flex; gap:10px; margin-bottom: 12px; }
+  .buttons button { flex:1; padding: 16px 10px; font-size: 18px; font-weight: 600; }
+  #startBtn { background:#1d4ed8; border-color:#2b5ff0; }
+  .setting { display:flex; align-items:center; justify-content:space-between; gap:10px; padding: 8px 0; }
+  .setting .lab { font-size: 16px; } .setting .sub { font-size: 13px; color: var(--dim); }
+  .stepper { display:flex; align-items:center; gap:8px; }
+  .stepper button { width: 48px; height: 44px; font-size: 22px; }
+  .stepper span { min-width: 70px; text-align:center; font-size: 17px; font-variant-numeric: tabular-nums; }
+  #status { font-size: 13px; color: var(--dim); margin: 4px 2px 12px; }
+  #vName, #vNotes, #vDesk { width:100%; padding: 12px; font-size: 16px; margin-bottom: 10px; max-width:100%; }
+  #vNotes { font-family: inherit; line-height: 1.4; resize: vertical; }
+  .vrow { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); padding: 10px 0; }
+  .vrow .vmain { flex:1; cursor:pointer; }
+  .vrow .vt { font-size: 17px; font-weight: 600; } .vrow .vs { font-size: 13px; color: var(--dim); }
+  .tabs button { padding: 12px 4px; font-size: 15px; }
+  textarea { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { padding: 10px 12px; font-size: 15px; border-radius: 20px; }
+  .chip.on { background:#24303f; border-color:#5b8def; }
+  .pcard h3 { margin:0 0 8px; font-size: 19px; }
+  .pcard .row { font-size: 16px; line-height: 1.45; margin: 4px 0; }
+  .pcard .row b { color: #cfd6df; }
+  #refSearch { width:100%; padding: 12px; font-size: 16px; margin-bottom: 10px; }
+  details { border-top: 1px solid var(--line); padding: 12px 2px; }
+  summary { font-size: 18px; font-weight: 600; cursor: pointer; }
+  details p { font-size: 16px; line-height: 1.45; color: #d6dbe2; margin: 8px 0 0; }
+  #refSources, .small { font-size: 13px; color: var(--dim); line-height: 1.5; }
+  a { color: #8ab4ff; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Live Sound Helper</h1>
+    <select id="desk" aria-label="Desk"></select>
+  </header>
+
+  <div class="tabs">
+    <button data-tab="listen" class="on">Listen</button>
+    <button data-tab="presets">Presets</button>
+    <button data-tab="ref">Desk</button>
+    <button data-tab="venues">Venues</button>
+    <button data-tab="about">Settings</button>
+  </div>
+
+  <section id="listen" class="page">
+    <div class="card">
+      <div class="levelrow"><span id="db">--</span><span class="unit">dB(A)</span><span class="maxbox">Max <b id="dbMax">--</b><button id="maxReset" class="mini">Reset</button></span></div>
+      <div class="meter"><div id="levelBar" class="levelbar green"></div><div id="limitMark"></div></div>
+      <div class="small" style="margin-top:6px">Phone mic reading: a rough guide, not a calibrated sound level meter. Limit <span id="limitShow"></span>.</div>
+    </div>
+    <div class="card spec">
+      <div class="spechead"><span>Spectrum (RTA)</span><span id="specPeak" class="dim"></span></div>
+      <canvas id="spec" height="180"></canvas>
+    </div>
+    <div id="tip" class="tip ok"><div id="tipTitle">Ready</div><div id="tipText">Pick your desk above, then press Start listening.</div></div>
+    <div class="card"><div id="strip"></div></div>
+    <div class="buttons">
+      <button id="startBtn">Start listening</button>
+      <button id="snoozeBtn">Snooze tips 2 min</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section id="presets" class="page" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:20px">Starting points</h2>
+      <p class="small" style="margin:0 0 10px">Tick what the band has, or pick a line-up. Each card is a place to start, worded for your desk. Then adjust by ear.</p>
+      <div class="small" style="margin-bottom:6px">Line-ups</div>
+      <div id="lineups" class="chips"></div>
+      <div class="small" style="margin:12px 0 6px">Drums</div>
+      <div id="drums" class="chips"></div>
+      <div class="small" style="margin:12px 0 6px">Sources (tick or untick)</div>
+      <div id="sources" class="chips"></div>
+    </div>
+    <div id="presetCards"></div>
+  </section>
+
+  <section id="ref" class="page" hidden>
+    <div class="card">
+      <h2 id="refTitle" style="margin:0 0 10px;font-size:20px">Quick reference</h2>
+      <input id="refSearch" type="search" placeholder="Search, e.g. GEQ, scenes, gate" autocomplete="off">
+      <div id="refList"></div>
+      <p id="refSources"></p>
+    </div>
+  </section>
+
+  <section id="venues" class="page" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 10px;font-size:20px">Venue notes</h2>
+      <input id="vName" type="text" placeholder="Venue name" autocomplete="off">
+      <select id="vDesk" aria-label="Desk at this venue"></select>
+      <textarea id="vNotes" rows="10" placeholder="Settings to dial in: gains, HPF, EQ, comp, GEQ cuts, wedge mixes, FX, where the stage box is…"></textarea>
+      <div class="buttons" style="margin:10px 0 0">
+        <button id="vSave">Save venue</button>
+        <button id="vNew">New</button>
+      </div>
+      <div id="vMsg" class="small"></div>
+    </div>
+    <div class="card">
+      <div id="vList"></div>
+      <div class="buttons" style="margin:10px 0 0"><button id="vCopy">Copy all notes</button></div>
+      <p class="small">Saved on this phone only. Use Copy all notes now and then to keep a backup (paste it into Notes or an email).</p>
+    </div>
+  </section>
+
+  <section id="about" class="page" hidden>
+    <div class="card">
+      <div class="setting"><div><div class="lab">Loudness limit</div><div class="sub">Level turns red above this</div></div>
+        <div class="stepper"><button id="limitDown">−</button><span id="limitVal"></span><button id="limitUp">+</button></div></div>
+      <div class="setting"><div><div class="lab">Phone mic adjust</div><div class="sub">Match a proper sound meter if you have one</div></div>
+        <div class="stepper"><button id="calDown">−</button><span id="calVal"></span><button id="calUp">+</button></div></div>
+    </div>
+    <div class="card small">
+      <p><b>How it works.</b> The phone listens to the whole room, compares the sound with a rough balanced-band shape, and shows one tip at a time. A problem has to last about 3 seconds before a tip shows, and each tip stays at least 6 seconds.</p>
+      <p><b>What it can't do.</b> It can't pick out instruments, so you choose the channel. It only hears where the phone is. The phone mic under-reads deep bass, and the dB number is a guide, not a legal reading. If the room sounds good, the room wins.</p>
+      <p><b>Tips.</b> Keep the phone out of your pocket, mic facing the stage, away from the desk fan. Add it to your Home Screen from Safari's Share menu.</p>
+      <p>Nothing is sent anywhere. Your desk choice and settings stay on this phone.</p>
+    </div>
+  </section>
+
+  <script src="analysis.js"></script>
+  <script src="desks.js"></script>
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

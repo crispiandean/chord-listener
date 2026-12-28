@@ -41,6 +41,13 @@ Screen recordings of Apple Music come out silent (DRM), so record the speaker in
 https://crispiandean.github.io/chord-listener/ (GitHub Pages, this repo's main branch). Open it in Safari on the phone and allow the microphone.
 Charts saved here stay on the phone; use "Copy for Song Finder" and paste into Claude, or open the Claude artifact to save to the shared list.
 
+## Live Sound Helper (separate app, added 28 Dec 2026)
+Cris's live sound listening app, kept apart from Gig Bag: https://crispiandean.github.io/chord-listener/sound/ (open in Safari, allow the microphone, add to the home screen).
+- Phone-mic dB(A) meter (rough, not calibrated) with max hold and a too-loud limit, a 28-band spectrum (RTA) that shades mud, boom, harshness and feedback, and one tip at a time worded for the chosen desk.
+- Desks: Allen & Heath Qu-16 and SQ (from Allen & Heath's guides), Yamaha DM3 and Behringer XR18 / Midas MR18 (beta). Each has a quick reference with its iPad app.
+- Presets: starting points per source (vocals, guitars, bass, drum setups, e-kit, cajon, BeatBuddy) and band line-ups. Venue notes save on the phone (localStorage keys start lsh.).
+- sound/analysis.js is the sound analysis, sound/desks.js the desk words, sound/presets.js the starting points. See sound/README.md.
+
 ## Stage tuner
 A separate guitar and bass tuner lives in tuner/: https://crispiandean.github.io/chord-listener/tuner/ (open in Safari and allow the microphone).
 
