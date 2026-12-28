@@ -280,29 +280,59 @@
   }
 
   // ---------- Audio ----------
+  // iPhones only start audio from a tap, so the AudioContext is made and woken straight away in the tap,
+  // before anything waits. Made after a wait (as in the first version), it can stay asleep and hear nothing.
+  let tdBuf = null, startedAt = 0, gotSignal = false, silentWarned = false;
+  function wakeCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!ctx || ctx.state === 'closed') ctx = new AC();
+    let p = Promise.resolve();
+    if (ctx.state !== 'running') { try { p = ctx.resume() || p; } catch (e) {} }
+    return p.catch(() => {});
+  }
+  function setStatus(msg) { $('status').textContent = msg; }
+
   async function start() {
+    const wake = wakeCtx(); // in the tap, before waiting for the mic
     try {
-      $('status').textContent = 'Asking for the microphone…';
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-      });
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') await ctx.resume();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nomic');
+      setStatus('Asking for the microphone…');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+      } catch (e) {
+        // Some phones refuse the processing switches: try a plain request.
+        if (e && (e.name === 'OverconstrainedError' || e.name === 'TypeError')) stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        else throw e;
+      }
+      await wake;
+      if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
       const src = ctx.createMediaStreamSource(stream);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 8192;
       analyser.smoothingTimeConstant = 0.5;
       analyser.minDecibels = -120; analyser.maxDecibels = 0;
       src.connect(analyser);
+      // Keep the audio graph running on Safari: a silent path to the speaker.
+      const mute = ctx.createGain(); mute.gain.value = 0;
+      analyser.connect(mute); mute.connect(ctx.destination);
       buf = new Float32Array(analyser.frequencyBinCount);
+      tdBuf = new Float32Array(analyser.fftSize);
       detector = new Detector({ limit, calOffset: cal });
-      running = true;
+      running = true; startedAt = performance.now(); gotSignal = false; silentWarned = false;
       $('startBtn').textContent = 'Pause';
-      $('status').textContent = 'Listening at ' + ctx.sampleRate / 1000 + ' kHz';
+      setStatus('Audio ' + ctx.state + ' · ' + Math.round(ctx.sampleRate / 100) / 10 + ' kHz · waiting for sound');
       requestWake();
       loop();
     } catch (e) {
-      $('status').textContent = 'Microphone not available: ' + (e && e.message ? e.message : e) + '. Open this page in Safari (not inside another app) and allow the microphone.';
+      const name = e && e.name;
+      let msg;
+      if (e && e.message === 'nomic') msg = 'This browser can\'t use the microphone. Open the page in Safari.';
+      else if (name === 'NotAllowedError' || name === 'SecurityError') msg = 'Microphone blocked. On iPhone: Settings > Safari > Microphone > Allow (or Ask), or tap "aA" in the address bar > Website Settings > Microphone. Then tap Start again.';
+      else if (name === 'NotFoundError') msg = 'No microphone found.';
+      else msg = 'Microphone not available (' + (name || '') + ' ' + (e && e.message ? e.message : e) + '). Tap Start again.';
+      setStatus(msg);
       stop();
     }
   }
@@ -313,11 +343,27 @@
     raf = null;
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = null;
-    if (ctx) ctx.close().catch(() => {});
-    ctx = null;
+    // Keep the AudioContext for the next tap; just let it sleep.
+    if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} }
     if (wakeLock) wakeLock.release().catch(() => {});
     wakeLock = null;
     $('startBtn').textContent = 'Start listening';
+  }
+
+  // Raw input level (peak of the waveform) so you can see the mic is alive.
+  function checkSignal() {
+    analyser.getFloatTimeDomainData(tdBuf);
+    let pk = 0; for (let i = 0; i < tdBuf.length; i++) { const a = Math.abs(tdBuf[i]); if (a > pk) pk = a; }
+    const db = pk > 0 ? 20 * Math.log10(pk) : -Infinity;
+    if (pk > 1e-5) {
+      if (!gotSignal) { gotSignal = true; }
+      setStatus('Mic OK · audio ' + ctx.state + ' · input peak ' + (isFinite(db) ? Math.round(db) : '--') + ' dBFS');
+    } else if (performance.now() - startedAt > 2000 && !silentWarned) {
+      silentWarned = true;
+      setStatus('No sound from the mic (audio ' + ctx.state + '). Tap Pause, then Start again. If it stays silent: make sure this is open in Safari itself, and check Settings > Safari > Microphone.');
+      if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+    }
+    return pk > 1e-5;
   }
 
   let lastT = 0;
@@ -327,6 +373,7 @@
     const t = performance.now() / 1000;
     if (t - lastT < 0.1) return; // 10 times a second is plenty
     lastT = t;
+    if (!checkSignal() && !gotSignal) return;
     analyser.getFloatFrequencyData(buf);
     detector.limit = limit; detector.calOffset = cal;
     const snap = detector.update(buf, ctx.sampleRate, analyser.fftSize, t);
@@ -339,7 +386,9 @@
   async function requestWake() {
     try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   }
-  document.addEventListener('visibilitychange', () => { if (running && document.visibilityState === 'visible') requestWake(); });
+  document.addEventListener('visibilitychange', () => {
+    if (running && document.visibilityState === 'visible') { requestWake(); if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} } }
+  });
 
   // ---------- Controls ----------
   function setLimit(v) { limit = v; store.set('limit', v); $('limitVal').textContent = v + ' dB'; $('limitShow').textContent = v + ' dB (change in Settings)'; }
@@ -369,8 +418,12 @@
       document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
       document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== b.dataset.tab);
     });
+    const ua = navigator.userAgent || '';
+    const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|LinkedInApp|Snapchat|TikTok|GSA\/|wv\)/i.test(ua);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $('status').textContent = 'This browser can\'t use the microphone here. Open the page in Safari or Chrome.';
+      $('status').textContent = 'This browser can\'t use the microphone here. Open the page in Safari (Share > Open in Safari, or copy the link into Safari).';
+    } else if (inApp) {
+      $('status').textContent = 'This looks like a browser inside another app, which may block the mic. Open the page in Safari itself.';
     }
   }
   init();
