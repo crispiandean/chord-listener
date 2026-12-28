@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-512.png">
 <title>Gig Bag</title>
-<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, an ear trainer where you sing the answers, a chord detector, a chord library of shapes up the neck and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
+<meta name="claude:search" content="Gig Bag, a front page for a gigging musician's own tools: a stage tuner, a harmony trainer for singing a third above or below, an ear trainer where you sing the answers, a chord detector, a chord library of shapes up the neck, scales and arpeggios, a fretboard trainer that also names any shape you tap, and a metronome. Pick a tool from big buttons, switch between them at the top, and the microphone is asked for once and stays on, with a button to turn it off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -62,8 +62,8 @@ h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;marg
  h1{font-size:38px}
  .sub{font-size:14px;margin:0 0 12px}
  .tools{grid-template-columns:1fr 1fr;gap:10px}
- .tool{flex-direction:column;align-items:flex-start;gap:8px;padding:14px;min-height:0;border-radius:18px}
- .tool .ic{width:44px;height:44px;border-radius:13px}.tool .ic svg{width:24px;height:24px}
+ .tool{flex-direction:column;align-items:flex-start;gap:6px;padding:11px 12px;min-height:0;border-radius:18px}
+ .tool .ic{width:36px;height:36px;border-radius:11px}.tool .ic svg{width:21px;height:21px}
  .tool b{font-size:23px}
  .tool span{font-size:13px;line-height:1.3;margin-top:3px}
  .tool .go{display:none}
@@ -111,6 +111,14 @@ body.home .microw{margin-top:0;justify-content:flex-end}
    <a class="tool" href="#shapes" data-tool="shapes">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M6 7h12M6 11h12M6 15h12"/><circle cx="10" cy="9" r="1.6"/><circle cx="14" cy="13" r="1.6"/></svg></div>
     <div><b>Chord Library</b><span>Every chord, in shapes up the neck</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#scales" data-tool="scales">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h4v-5h4v-5h4V5h4"/></svg></div>
+    <div><b>Scales</b><span>Scales and arpeggios on the neck</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#fretboard" data-tool="fretboard">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M8 4v16M15 4v16"/><circle cx="11.5" cy="12" r="1.8"/></svg></div>
+    <div><b>Fretboard Trainer</b><span>Name a shape, learn the neck</span></div><div class="go">›</div>
    </a>
    <a class="tool" href="#metronome" data-tool="metronome">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13z"/><path d="M12 15l5-9"/></svg></div>

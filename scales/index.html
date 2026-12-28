@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<title>Gig Bag · Scales</title>
+<meta name="claude:search" content="Scales and arpeggios on a guitar or bass neck: pick a key and a scale, mode or arpeggio, see it across the whole neck or one position at a time with the root notes marked, and play along up and down at a set tempo with a click.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+button{cursor:pointer}
+select{font-size:16px;width:100%}
+button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:4px 14px 28px}
+.pick{display:grid;grid-template-columns:5.2em 1fr 7em;gap:8px;margin-top:8px}
+h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
+#info{color:var(--dim);font-size:15px;min-height:21px}
+.label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+#pos{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}
+#pos::-webkit-scrollbar{display:none}
+#pos button{flex:none;line-height:1.15;font-size:15px;font-weight:600}
+#pos small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
+#pos [aria-pressed="true"] small{color:#140a02}
+#box{overflow-x:auto;margin:10px -14px 0;padding:0 14px;-webkit-overflow-scrolling:touch}
+.neck{display:block;font-family:Inter,sans-serif}
+.dot circle{fill:var(--ink)}.dot text{fill:#07090c}
+.dot.root circle{fill:var(--warm)}
+.dot.faint{opacity:.2}
+.dot.now circle{fill:var(--ok);stroke:#fff;stroke-width:2.5}
+.controls{display:flex;gap:8px;margin-top:12px}
+#play{flex:2;background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:18px;min-height:52px}
+#play.on{background:var(--panel);color:var(--ink)}
+#show{flex:1;min-height:52px}
+.tempo{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tempo button{width:48px;padding:0;font-size:22px;flex:none}
+.tempo input{flex:1;accent-color:var(--warm)}
+.tempo output{min-width:74px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#lib{width:100%;margin-top:10px}
+.note{color:var(--dim);font-size:14px;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="scales"></nav>
+<main>
+ <div class="pick">
+  <select id="key" aria-label="Key"></select>
+  <select id="type" aria-label="Scale or arpeggio"></select>
+  <select id="inst" aria-label="Guitar or bass"></select>
+ </div>
+ <h1 id="title"></h1>
+ <div id="info"></div>
+ <div class="label">Position</div>
+ <div id="pos" role="group" aria-label="Position"></div>
+ <div id="box"></div>
+ <div class="controls">
+  <button id="play">Play along</button>
+  <button id="show">Show 1 3 5</button>
+ </div>
+ <div class="tempo">
+  <button id="down" aria-label="Slower">−</button>
+  <input type="range" id="slider" min="40" max="240" aria-label="Tempo">
+  <button id="up" aria-label="Faster">+</button>
+  <output id="bpm"></output>
+ </div>
+ <div class="row">
+  <select id="sub" aria-label="Notes per beat"><option value="1">1 note a beat</option><option value="2">2 notes a beat</option><option value="3">3 notes a beat</option><option value="4">4 notes a beat</option></select>
+  <button id="click" aria-pressed="true">Click</button>
+ </div>
+ <button id="lib" hidden></button>
+ <p class="note">Orange is the root note. The low string is at the bottom, like tab. Position 1 starts on the root on the low string. Play along counts you in, goes up and back down, then loops. It shares its tempo with the Metronome.</p>
+</main>
+<script src="../modes.js"></script>
+<script src="neck-core.js"></script>
+<script>
+{
+const N=window.NK,$=id=>document.getElementById(id);
+const raw={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FRETS=17;
+let key=raw.get('scales.key',9),type=raw.get('scales.type','minpent'),inst=raw.get('scales.inst','guitar'),pos=raw.get('scales.pos',1);
+let degrees=raw.get('scales.degrees',false),bpm=80,sub=raw.get('scales.sub',2),clickOn=raw.get('scales.click',true);
+if(!N.byId(type))type='minpent';if(!N.INST[inst])inst='guitar';
+let ps=[],cur=null;
+
+$('key').innerHTML=N.NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+const opts=l=>l.map(t=>`<option value="${t.id}">${t.label}${t.chord!==undefined?' arpeggio':''}</option>`).join('');
+$('type').innerHTML=`<optgroup label="Scales">${opts(N.SCALES)}</optgroup><optgroup label="Arpeggios">${opts(N.ARPS)}</optgroup>`;
+$('inst').innerHTML=Object.entries(N.INST).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+$('key').onchange=()=>{key=+$('key').value;go()};
+$('type').onchange=()=>{type=$('type').value;pos=pos?1:0;go()};
+$('inst').onchange=()=>{inst=$('inst').value;go()};
+$('show').onclick=()=>{degrees=!degrees;raw.set('scales.degrees',degrees);draw()};
+$('sub').value=String(sub);$('sub').onchange=()=>{sub=+$('sub').value;raw.set('scales.sub',sub);if(on)start()};
+function showClick(){$('click').setAttribute('aria-pressed',String(clickOn));$('click').textContent=clickOn?'Click on':'Click off'}
+$('click').onclick=()=>{clickOn=!clickOn;raw.set('scales.click',clickOn);showClick()};showClick();
+function setBpm(v,save){bpm=Math.max(40,Math.min(240,Math.round(v)));$('slider').value=bpm;$('bpm').textContent=bpm+' BPM';if(save)raw.set('metronome.bpm',bpm)}
+$('slider').oninput=()=>setBpm(+$('slider').value,true);
+$('down').onclick=()=>setBpm(bpm-2,true);$('up').onclick=()=>setBpm(bpm+2,true);
+setBpm(raw.get('metronome.bpm',80));
+
+function go(){
+ stop();
+ const t=N.byId(type),open=N.INST[inst].open;
+ ps=N.positions(open,key,t);if(pos>ps.length)pos=1;
+ cur=ps[(pos||1)-1];
+ ['key','type','inst','pos'].forEach(k=>raw.set('scales.'+k,{key,type,inst,pos}[k]));
+ $('key').value=key;$('type').value=type;$('inst').value=inst;
+ $('title').textContent=N.fullName(key,t);
+ $('info').textContent='Notes: '+t.iv.map(i=>N.pcName(key+i)).join(', ')+'.';
+ $('pos').innerHTML=`<button data-p="0" aria-pressed="${pos===0}">Whole<small>neck</small></button>`+ps.map(p=>`<button data-p="${p.n}" aria-pressed="${pos===p.n}">${p.n}<small>${p.lo}–${p.hi}</small></button>`).join('');
+ const chord=t.chord!==undefined?N.pcName(key)+t.chord:null;
+ $('lib').hidden=!chord;$('lib').dataset.c=chord||'';
+ if(chord)$('lib').textContent=`See ${chord.replace('b5','♭5')} shapes in Chord Library`;
+ draw();
+ N.reveal($('box'),pos?cur.lo:0,pos?cur.hi:5);
+ const b=$('pos').querySelector('[aria-pressed="true"]');if(b)$('pos').scrollLeft=b.offsetLeft-$('pos').clientWidth/2+b.offsetWidth/2;
+}
+function draw(){
+ const t=N.byId(type),open=N.INST[inst].open,frets=Math.max(FRETS,...ps.map(p=>p.hi));
+ const inPos=new Set(cur.notes.map(n=>n.s+'-'+n.f));
+ const dots=N.allNotes(open,key,t.iv,frets).map(n=>{
+  const iv=N.mod(n.m-key,12);
+  return {s:n.s,f:n.f,text:degrees?N.degree(iv,t):N.pcName(n.m),cls:(iv===0?'root':'')+(pos&&!inPos.has(n.s+'-'+n.f)?' faint':'')};
+ });
+ const x=$('box').scrollLeft;
+ $('box').innerHTML=N.neckSVG({open,frets,dots,label:`${N.fullName(key,t)}${pos?`, position ${pos}, frets ${cur.lo} to ${cur.hi}`:', whole neck'}`});
+ $('box').scrollLeft=x;
+ $('show').textContent=degrees?'Show C D E':'Show 1 3 5';
+}
+$('pos').onclick=e=>{const b=e.target.closest('button');if(b){pos=+b.dataset.p;go()}};
+$('box').onclick=e=>{const d=e.target.closest('.dot');if(d&&!on){ensure();tone(N.INST[inst].open[+d.dataset.s]+ +d.dataset.f,ctx.currentTime+0.02,0.9)}};
+$('lib').onclick=()=>{
+ stop();const c=$('lib').dataset.c;
+ if(window.GigBag.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('shapes',c);
+ else location.href=window.GigBag.root+'shapes/#'+encodeURIComponent(c);
+};
+
+// ---------- sound ----------
+let ctx=null,out=null,on=false,timer=null,step=0,nextT=0,rt=[],lights=[];
+function ensure(){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ if(!out){out=ctx.createGain();out.connect(ctx.destination)}
+}
+const ref=raw.get('tuner.ref',440); // shares the tuner's A setting
+function tone(m,t,dur){
+ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+ // a bass low E is too deep for a phone speaker, so bass notes use a brighter sound with more overtones
+ o.type=m<45?'sawtooth':'triangle';o.frequency.value=ref*Math.pow(2,(m-69)/12);lp.type='lowpass';lp.frequency.value=m<45?1100:2600;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.05);
+}
+function click(t,strong){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=strong?1760:1100;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(strong?0.35:0.2,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g);g.connect(out);o.start(t);o.stop(t+0.06);
+}
+let countLeft=0;
+function schedule(){
+ while(nextT<ctx.currentTime+0.12){
+  const gap=60/bpm;
+  if(countLeft>0){click(nextT,countLeft===4);countLeft--;nextT+=gap;continue}
+  if(clickOn&&step%sub===0)click(nextT,(step/sub)%4===0);
+  const n=cur.notes[rt[step%rt.length]];
+  tone(n.m,nextT,Math.max(0.25,gap/sub*1.1));
+  lights.push({t:nextT,n});
+  step++;nextT+=gap/sub;
+ }
+}
+function light(){
+ if(!on)return;
+ let hit=null;while(lights.length&&lights[0].t<=ctx.currentTime)hit=lights.shift().n;
+ if(hit){
+  $('box').querySelectorAll('.now').forEach(d=>d.classList.remove('now'));
+  const d=$('box').querySelector(`.dot[data-s="${hit.s}"][data-f="${hit.f}"]`);if(d)d.classList.add('now');
+ }
+ requestAnimationFrame(light);
+}
+function start(){
+ stop();ensure();
+ rt=N.route(cur.notes,key);step=0;countLeft=4;lights=[];nextT=ctx.currentTime+0.1;on=true;
+ $('play').textContent='Stop';$('play').classList.add('on');
+ N.reveal($('box'),cur.lo,cur.hi,true);
+ timer=setInterval(schedule,25);schedule();requestAnimationFrame(light);
+}
+function stop(){
+ if(!on)return;on=false;clearInterval(timer);
+ out.disconnect();out=null; // cuts any note already lined up
+ $('play').textContent='Play along';$('play').classList.remove('on');
+ $('box').querySelectorAll('.now').forEach(d=>d.classList.remove('now'));
+}
+$('play').onclick=()=>on?stop():start();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+// inside Gig Bag, picks up a tempo changed in the Metronome
+addEventListener('storage',e=>{if(e.key==='metronome.bpm')setBpm(raw.get('metronome.bpm',80))});
+
+// #9:minpent:2 opens A minor pentatonic at position 2 (Fretboard Trainer uses this; add :bass for bass)
+function fromHash(){
+ const m=location.hash.slice(1)&&decodeURIComponent(location.hash.slice(1)).match(/^(\d+):([\w-]+):(\d+)(?::(guitar|bass))?$/);
+ if(!m||!N.byId(m[2])||+m[1]>11)return false;
+ key=+m[1];type=m[2];pos=+m[3];if(m[4])inst=m[4];go();return true;
+}
+addEventListener('hashchange',fromHash);
+if(!fromHash())go();
+}
+</script>
+</body>
+</html>

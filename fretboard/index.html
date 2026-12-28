@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<title>Gig Bag · Fretboard Trainer</title>
+<meta name="claude:search" content="A guitar and bass fretboard trainer. Tap any notes on the neck to find out what they are and what chord an odd shape makes, then drill the neck: name a note, find every place a note sits, play a named note into the microphone, tap thirds and fifths, build triads on three strings and fill gaps in scales. Tracks which notes you know.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a;--near:#ffc53d;--off:#ff5a4e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+button{cursor:pointer;touch-action:manipulation}
+select{font-size:16px;width:100%}
+button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700}
+button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+button:disabled{opacity:.45}
+main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
+.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1;padding:0 6px}
+.two{display:grid;grid-template-columns:1fr 7em;gap:8px;margin-top:8px}
+.label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+#box{overflow-x:auto;margin:8px -14px 0;padding:0 14px;-webkit-overflow-scrolling:touch}
+.neck{display:block;font-family:Inter,sans-serif;user-select:none;-webkit-user-select:none}
+.hit{cursor:pointer}
+.dot{pointer-events:none}
+.dot circle{fill:var(--ink)}.dot text{fill:#07090c}
+.dot.root circle{fill:var(--warm)}
+.dot.ask circle{fill:var(--warm);stroke:#fff;stroke-width:2.5}
+.dot.good circle{fill:var(--ok)}
+.dot.bad circle{fill:var(--off)}
+.dot.near circle{fill:var(--near)}
+.dot.new circle{fill:var(--line)}.dot.new text{fill:#a9b2bd}
+#head{min-height:62px;margin-top:10px}
+#big{font:700 36px/1 "Barlow Condensed",sans-serif}
+#sub{color:#a9b2bd;font-size:15px;margin-top:4px;min-height:21px}
+#msg{min-height:42px;margin-top:4px;font-size:15px}
+#msg.good{color:var(--ok)}#msg.bad{color:var(--near)}
+#names{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+#names button{font:700 21px/1 "Barlow Condensed",sans-serif;padding:0;min-height:48px}
+#names button.good{background:var(--ok);border-color:var(--ok);color:#07090c}#names button.bad{background:var(--off);border-color:var(--off);color:#07090c}
+.controls{display:flex;gap:8px;margin-top:8px}.controls button{flex:1;min-height:50px}
+.pri{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:18px}
+.link{width:100%;margin-top:8px}
+#score{color:var(--dim);font-size:14px;margin-top:10px}
+#strs{display:flex;gap:6px}#strs button{flex:1;padding:0;font-weight:600}
+.small{color:var(--dim);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="fretboard"></nav>
+<main>
+ <div class="seg" role="group" aria-label="Section">
+  <button data-tab="explore">Explore</button><button data-tab="train">Train</button><button data-tab="progress">Progress</button>
+ </div>
+ <div class="two" id="drillRow">
+  <select id="drill" aria-label="Drill">
+   <option value="name">Name the note</option><option value="find">Find the note</option><option value="clock">Beat the clock</option><option value="play">Play the note</option>
+   <option value="thirds">Thirds and fifths</option><option value="triads">Triads</option><option value="scales">Scale gaps</option>
+  </select>
+  <select id="inst" aria-label="Guitar or bass"></select>
+ </div>
+ <div id="head"><div id="big" aria-live="polite"></div><div id="sub"></div></div>
+ <div id="box"></div>
+ <div id="msg" aria-live="polite"></div>
+ <div id="names" role="group" aria-label="Note names" hidden></div>
+ <div class="controls"><button id="b1" class="pri"></button><button id="b2"></button></div>
+ <button id="link" class="link" hidden></button>
+ <div id="score"></div>
+ <div id="opts">
+  <div class="label">Strings</div>
+  <div id="strs" role="group" aria-label="Strings"></div>
+  <div class="seg"><button data-fr="5">Frets 0–5</button><button data-fr="12">Frets 0–12</button><button id="sharps">Sharps and flats</button></div>
+ </div>
+</main>
+<script src="../modes.js"></script>
+<script src="../scales/neck-core.js"></script>
+<script src="fret-core.js"></script>
+<script>
+{
+const N=window.NK,F=window.FC,GB=window.GigBag,$=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ROUND=10,rnd=Math.random;
+let tab=store.get('fret.tab','explore'),drill=store.get('fret.drill','name'),inst=store.get('fret.inst','guitar');
+let strs=store.get('fret.strings',{guitar:[0,1],bass:[0,1]}),maxF=store.get('fret.max',12),sharps=store.get('fret.sharps',true);
+let spots=store.get('fret.spots',{}),shape=store.get('fret.shape',{guitar:[],bass:[]});
+const open=()=>N.INST[inst].open,sname=s=>N.INST[inst].names[s];
+
+// ---------- drawing ----------
+let dots=[];
+function neck(frets,o){ // keeps the scroll place
+ const x=$('box').scrollLeft;
+ $('box').innerHTML=N.neckSVG(Object.assign({open:open(),frets,dots},o));
+ $('box').scrollLeft=x;
+}
+const D=(p,cls,text)=>({s:p.s,f:p.f,cls,text:text===undefined?N.pcName(open()[p.s]+p.f):text});
+function say(t,cls){$('msg').textContent=t||'';$('msg').className=cls||''}
+function head(b,s){$('big').textContent=b;$('sub').textContent=s||''}
+function btn(id,text,fn,dis){const b=$(id);b.hidden=!text;b.textContent=text||'';b.onclick=fn||null;b.disabled=!!dis}
+function link(text,fn){$('link').hidden=!text;$('link').textContent=text||'';$('link').onclick=fn||null}
+function openTool(hash,path,arg){
+ if(GB.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen(hash,arg);
+ else location.href=GB.root+path+'#'+encodeURIComponent(arg);
+}
+const libLink=c=>link(`See ${c.replace('b5','♭5')} in Chord Library`,()=>openTool('shapes','shapes/',c));
+
+// ---------- sections ----------
+function seg(attr,get,set){document.querySelectorAll(`[data-${attr}]`).forEach(b=>{b.onclick=()=>{set(b.dataset[attr]);showSeg()}})}
+function showSeg(){
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+ document.querySelectorAll('[data-fr]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.fr===maxF)));
+ $('sharps').setAttribute('aria-pressed',String(sharps));
+ const n=open().length;
+ $('strs').innerHTML=open().map((m,s)=>`<button data-s="${s}" aria-pressed="${strs[inst].includes(s)}">${N.pcName(m)}${n===6&&s===0?' low':n===6&&s===5?' high':''}</button>`).join('');
+}
+seg('tab',0,v=>{tab=v;store.set('fret.tab',v);show()});
+seg('fr',0,v=>{maxF=+v;store.set('fret.max',maxF);show()});
+$('sharps').onclick=()=>{sharps=!sharps;store.set('fret.sharps',sharps);showSeg();show()};
+$('strs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=+b.dataset.s,l=strs[inst];
+ if(l.includes(s)){if(l.length===1){say('Keep at least one string on.','bad');return}strs[inst]=l.filter(x=>x!==s)}else strs[inst]=l.concat(s).sort();
+ store.set('fret.strings',strs);showSeg();show()};
+$('inst').innerHTML=Object.entries(N.INST).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+$('inst').onchange=()=>{inst=$('inst').value;store.set('fret.inst',inst);showSeg();show()};
+$('drill').onchange=()=>{drill=$('drill').value;store.set('fret.drill',drill);show()};
+
+function show(){
+ clearTimeout(auto);clearInterval(clockT);q=null;phase='idle';asked=0;right=0;prev=null;listening=false;
+ $('inst').value=inst;$('drill').value=drill;$('drill').hidden=tab!=='train';$('drillRow').style.gridTemplateColumns=tab==='train'?'':'1fr';
+ $('names').hidden=true;$('opts').hidden=!(tab==='train'&&['name','find','play','clock'].includes(drill));
+ $('score').textContent='';say('');link();$('box').scrollLeft=0;
+ if(tab==='explore')explore();else if(tab==='progress')progress();else intro();
+}
+
+// ---------- Explore: tap a shape, get its name ----------
+function explore(){
+ const fr=17,list=shape[inst],lit=list.map(p=>open()[p.s]+p.f),r=F.identify(lit);
+ const chord=r.kind==='chord'||(r.kind==='interval'&&r.names.length);
+ dots=list.map(p=>D(p,chord&&N.mod(open()[p.s]+p.f-r.root,12)===0?'root':''));
+ neck(fr,{taps:true,label:'Tap the notes you played'});
+ $('box').onclick=e=>{const h=e.target.closest('.hit');if(!h)return;
+  const p={s:+h.dataset.s,f:+h.dataset.f},i=shape[inst].findIndex(x=>x.s===p.s),same=i>=0&&shape[inst][i].f===p.f;
+  if(i>=0)shape[inst].splice(i,1);
+  if(!same){shape[inst].push(p);ensure();tone(open()[p.s]+p.f,ctx.currentTime+0.02,1)}
+  shape[inst].sort((a,b)=>a.s-b.s);store.set('fret.shape',shape);explore()};
+ const names=list.map(p=>N.pcName(open()[p.s]+p.f)).join(' ');link();say('');
+ if(r.kind==='none'){head('What did I play?','Tap the notes on the neck, one per string.');say('Tap one note for its name, or a whole shape for the chord. Tap the 0 column for an open string. Tap a note again to clear it.')}
+ else if(r.kind==='note'){const p=list[0];head(r.name,list.length>1?'The same note, on more than one string.':p.f?`${cap(sname(p.s))} string, fret ${p.f}`:`Open ${sname(p.s)} string`)}
+ else{
+  head(r.name,'Notes, low to high: '+names+'.');
+  const deg=root=>list.map(p=>N.DEG[N.mod(open()[p.s]+p.f-root,12)]).join(' ');
+  if(r.kind==='interval')say(`${N.pcName(r.other)} is ${r.gap} above ${N.pcName(r.root)}`+(r.names.length?'. A 5 is a power chord: no third, so not major or minor.':'.')+' Tap a third note for a chord name.');
+  else if(r.kind==='unknown')say(`These notes don't make a chord I have a name for. Counted from ${N.pcName(r.root)}, the lowest note, they are ${deg(r.root)}.`);
+  else{
+   const top=r.names[0],also=r.names.slice(1,4).map(x=>x.name);
+   say(`From ${N.pcName(top.root)}: ${deg(top.root)}.`+(top.no5?' The 5 is left out, which is common.':'')+(also.length?` Could also be called ${also.join(' or ')}.`:''));
+   if(top.lib)libLink(top.lib);
+  }
+ }
+ btn('b1','Hear it',()=>{ensure();shape[inst].forEach((p,i)=>tone(open()[p.s]+p.f,ctx.currentTime+0.03+i*0.035,1.8))},!list.length);
+ btn('b2','Clear',()=>{shape[inst]=[];store.set('fret.shape',shape);explore()},!list.length);
+}
+const cap=t=>t[0].toUpperCase()+t.slice(1);
+
+// ---------- Progress ----------
+function progress(){
+ const all=F.pool(inst,open().map((_,s)=>s),12,true),v=p=>spots[F.key(inst,p.s,p.f)];
+ const known=all.filter(p=>(v(p)||0)>=F.KNOWN).length;
+ dots=all.map(p=>D(p,(v(p)||0)>=F.KNOWN?'good':v(p)!==undefined?'near':'new'));
+ neck(12,{label:'Notes you know'});$('box').onclick=null;
+ head(`${known} of ${all.length}`,'notes you know on the first 12 frets');
+ say('Green: right twice in a row. Yellow: still learning. Grey: not tried yet.');
+ btn('b1','Practise',()=>{tab='train';store.set('fret.tab',tab);if(!['name','find','play','clock'].includes(drill)){drill='name';store.set('fret.drill',drill)}showSeg();show()});
+ let sure=false;btn('b2','Start over',()=>{if(!sure){sure=true;$('b2').textContent='Tap again to clear';return}
+  Object.keys(spots).forEach(k=>{if(k.startsWith(inst+':'))delete spots[k]});store.set('fret.spots',spots);progress()},!Object.keys(spots).some(k=>k.startsWith(inst+':')));
+ showScore();
+}
+
+// ---------- Train ----------
+let q=null,phase='idle',asked=0,right=0,prev=null,auto=null;
+const HELP={
+ name:'A dot lights up on the neck. Tap its name.',
+ find:'I name a note. Tap every place it sits on the lit strings.',
+ clock:'60 seconds. I name a note, you tap every one on the lit strings, then the next note comes up. A wrong tap costs 2 seconds.',
+ play:'I name a note and a string. Play it, and I listen through the mic. I check the pitch, but I can\'t hear which string you used.',
+ thirds:'From the orange root, tap its third, then its fifth. Anywhere on the neck counts.',
+ triads:'Build the chord with one note on each of the three lit strings, within a four-fret reach.',
+ scales:'A scale or arpeggio position with three notes missing. Tap them in.'
+};
+const frets=()=>drill==='scales'?17:['thirds','triads'].includes(drill)?12:maxF;
+function intro(){
+ dots=[];neck(frets(),{strings:$('opts').hidden?null:strs[inst]});$('box').onclick=null;
+ head($('drill').selectedOptions[0].text,HELP[drill]);
+ btn('b1','Start',()=>next());btn('b2');showScore();
+}
+function next(){
+ clearTimeout(auto);
+ if(drill==='clock'){clock();return}
+ if(asked>=ROUND){end();return}
+ if(drill==='play'&&!micOn()){askMic();return}
+ asked++;say('');link();$('names').hidden=true;phase='ask';
+ btn('b1','Skip',()=>finish(false,'Skipped.'));btn('b2');
+ $('box').onclick=null;MAKE[drill]();showScore();
+}
+// ok=false always shows the answer
+function finish(ok,text,hold){
+ if(phase!=='ask')return;phase='done';listening=false;if(ok)right++;
+ store.set('fret.scores',F.addScore(store.get('fret.scores',{}),drill,ok));
+ if(!ok&&q.answer)q.answer();
+ say(text+(!ok&&q.tell?' '+q.tell:''),ok?'good':'bad');
+ btn('b1',asked>=ROUND?'See score':'Next',()=>next());btn('b2');showScore();
+ if(ok&&!hold)auto=setTimeout(next,1000);
+}
+function end(){
+ phase='idle';$('names').hidden=true;$('box').onclick=null;link();
+ head(`${right} of ${ROUND}`,right>=9?'You know these. Add a string, or try another drill.':right>=6?'Good work. Go again to lock them in.':'Try fewer strings or frets, then build up.');
+ say('');asked=0;right=0;btn('b1','Go again',()=>next());btn('b2','See progress',()=>{tab='progress';store.set('fret.tab',tab);showSeg();show()});
+}
+// 60 seconds of Find the note; the best score is kept for each set of strings and frets
+let clockT=null;
+function clock(){
+ const pl=F.pool(inst,strs[inst],maxF,sharps),bk=[inst,strs[inst].join(''),maxF,sharps].join('|'),best=store.get('fret.best',{});
+ let end=performance.now()+60000,got=0,p=null,pc=0,left=0;phase='ask';link();say('');
+ const draw=()=>neck(maxF,{taps:true,strings:strs[inst],label:'Tap the note'});
+ const secs=()=>Math.max(0,Math.ceil((end-performance.now())/1000));
+ const h=()=>head('Find '+N.pcName(pc),`${secs()} seconds left · ${got} found · ${left} to go`);
+ const ask=()=>{p=F.pickSpot(pl,spots,inst,rnd,p);pc=N.mod(p.m,12);left=pl.filter(x=>N.mod(x.m,12)===pc).length;dots=[];draw();h()};
+ const over=()=>{
+  clearInterval(clockT);phase='idle';$('box').onclick=null;
+  const b=best[bk]||0,top=got>b;if(top){best[bk]=got;store.set('fret.best',best)}
+  head(`${got} found`,top?(b?`New best. The old one was ${b}.`:'That\'s your first score to beat.'):`Your best with these strings and frets is ${b}.`);
+  dots=dots.concat(pl.filter(x=>N.mod(x.m,12)===pc&&!dots.some(d=>d.s===x.s&&d.f===x.f)).map(x=>D(x,'root')));draw();
+  say('Time.');btn('b1','Go again',()=>next());btn('b2','See progress',()=>{tab='progress';store.set('fret.tab',tab);showSeg();show()});
+ };
+ ask();clearInterval(clockT);clockT=setInterval(()=>secs()?h():over(),200);
+ btn('b1','Stop',over);btn('b2');
+ onTap(t=>{
+  if(!strs[inst].includes(t.s)){say('That string isn\'t lit for this round.');return}
+  if(N.mod(t.m,12)===pc){addDot(t,'good');mark(t,true);got++;left--;say('')}
+  else{end-=2000;addDot(t,'bad');mark(t,false);say(`That's ${N.pcName(t.m)}. 2 seconds gone.`,'bad')}
+  draw();h();if(!left)ask();
+ });
+}
+function mark(p,ok){spots=F.mark(spots,inst,p.s,p.f,ok);store.set('fret.spots',spots)}
+function showScore(){
+ const day=store.get('fret.scores',{})[F.dayKey()]||{},L={name:'Name',find:'Find',play:'Play',clock:'Clock',thirds:'Thirds',triads:'Triads',scales:'Scales'};
+ const t=Object.entries(day).map(([k,v])=>`${L[k]} ${v[0]}/${v[1]}`).join(' · ');
+ $('score').textContent=(asked?`Question ${asked} of ${ROUND}, ${right} right. `:'')+(t?'Today: '+t:'');
+}
+function onTap(fn){$('box').onclick=e=>{const h=e.target.closest('.hit');if(!h||phase!=='ask')return;
+ const p={s:+h.dataset.s,f:+h.dataset.f};p.m=open()[p.s]+p.f;if(dots.some(d=>d.s===p.s&&d.f===p.f&&d.cls!=='bad'))return;
+ ensure();tone(p.m,ctx.currentTime+0.01,0.7);fn(p)}}
+const addDot=(p,cls,text)=>{dots=dots.filter(d=>!(d.s===p.s&&d.f===p.f));dots.push(D(p,cls,text))};
+
+const MAKE={
+ name(){
+  const p=F.pickSpot(F.pool(inst,strs[inst],maxF,sharps),spots,inst,rnd,prev);prev=p;
+  dots=[D(p,'ask','?')];neck(maxF,{label:`${sname(p.s)} string, fret ${p.f}`});N.reveal($('box'),p.f,p.f);
+  head('What note is this?',p.f?`${cap(sname(p.s))} string, fret ${p.f}`:`Open ${sname(p.s)} string`);
+  const pcs=N.NAMES.map((n,i)=>i).filter(i=>sharps||F.natural(i));
+  $('names').innerHTML=pcs.map(i=>`<button data-pc="${i}">${N.pcName(i)}</button>`).join('');$('names').hidden=false;
+  const want=N.mod(p.m,12);
+  q={tell:`It's ${N.pcName(p.m)}.`,answer(){dots=[D(p,'root')];neck(maxF,{});const b=$('names').querySelector(`[data-pc="${want}"]`);if(b)b.classList.add('good');mark(p,false)}};
+  $('names').onclick=e=>{const b=e.target.closest('button');if(!b||phase!=='ask')return;
+   ensure();tone(p.m,ctx.currentTime+0.01,0.9);
+   if(+b.dataset.pc===want){b.classList.add('good');dots=[D(p,'good')];neck(maxF,{});mark(p,true);finish(true,`Yes, ${N.pcName(want)}.`)}
+   else{b.classList.add('bad');finish(false,`Not ${N.pcName(+b.dataset.pc)}.`)}};
+ },
+ find(){
+  const pl=F.pool(inst,strs[inst],maxF,sharps),p=F.pickSpot(pl,spots,inst,rnd,prev);prev=p;
+  const pc=N.mod(p.m,12),need=pl.filter(x=>N.mod(x.m,12)===pc);let miss=0,left=need.length;dots=[];
+  const draw=()=>neck(maxF,{taps:true,strings:strs[inst],label:'Tap the note'});draw();$('box').scrollLeft=0;
+  const count=()=>head('Find '+N.pcName(pc),`${left} to go on the lit strings`+(maxF>5?'. Slide the neck to see the rest.':'.'));count();
+  q={tell:'The ones you missed are in orange.',answer(){need.forEach(x=>{if(!dots.some(d=>d.s===x.s&&d.f===x.f&&d.cls==='good')){addDot(x,'root');mark(x,false)}});draw()}};
+  onTap(t=>{
+   if(!strs[inst].includes(t.s)){say('That string isn\'t lit for this round.');return}
+   if(N.mod(t.m,12)===pc){addDot(t,'good');mark(t,true);left--;say('')}
+   else{miss++;addDot(t,'bad');mark(t,false);say(`That's ${N.pcName(t.m)}.`,'bad')}
+   draw();count();
+   if(!left){if(miss){q.tell='';finish(false,`All found, with ${miss} wrong ${miss===1?'tap':'taps'}.`)}else finish(true,`That's every ${N.pcName(pc)}.`)}
+  });
+ },
+ play(){
+  const p=F.pickSpot(F.pool(inst,strs[inst],maxF,sharps),spots,inst,rnd,prev);
+  heldOver=heard;prev=p;target=p;wrongFor=0;rightFor=0;slips=0;listening=true;dots=[];neck(maxF,{strings:[p.s]});$('box').scrollLeft=0;
+  head(`Play ${N.pcName(p.m)}`,`on the ${sname(p.s)} string, frets 0 to ${maxF}`);say('Listening.');
+  const all=()=>F.pool(inst,[p.s],maxF,true).filter(x=>N.mod(x.m,12)===N.mod(p.m,12));
+  q={spots:all,tell:'It\'s the one in orange.',answer(){dots=all().map(x=>D(x,'root'));neck(maxF,{strings:[p.s]});N.reveal($('box'),p.f,p.f);mark(p,false)}};
+  btn('b2','Show me',()=>finish(false,'No worries.'));
+ },
+ thirds(){
+  const o=open(),s=Math.floor(rnd()*(o.length-1)),f=1+Math.floor(rnd()*8),r={s,f,m:o[s]+f},t=F.TRIAD[rnd()<0.5?'maj':'min'];
+  let step=1,miss=0;const pc=i=>N.mod(r.m+t.iv[i],12);dots=[D(r,'root')];
+  const draw=()=>neck(12,{taps:true,label:'Tap the note'});draw();N.reveal($('box'),Math.max(0,f-3),f+3);
+  const ask=()=>head(step===1?`Tap the ${t.label} third`:'Now tap the fifth',`Root ${N.pcName(r.m)}, for ${N.pcName(r.m)}${t.q}`);ask();
+  const near=i=>F.pool(inst,o.map((_,x)=>x),12,true).filter(x=>x.m===r.m+t.iv[i]).sort((a,b)=>Math.abs(a.f-f)-Math.abs(b.f-f))[0];
+  q={tell:`In ${N.pcName(r.m)}${t.q}, the third is ${N.pcName(pc(1))} and the fifth is ${N.pcName(pc(2))}.`,answer(){[1,2].forEach(i=>{const x=near(i);if(x&&!dots.some(d=>d.s===x.s&&d.f===x.f))addDot(x,'near')});draw()}};
+  onTap(x=>{
+   if(N.mod(x.m,12)===pc(step)){addDot(x,'good');step++;say('');if(step===2)ask()}
+   else{miss++;addDot(x,'bad');say(`That's ${N.pcName(x.m)}, the ${N.DEG[N.mod(x.m-r.m,12)]}.`,'bad')}
+   draw();
+   if(step===3){libLink(N.pcName(r.m)+t.q);finish(!miss,`${miss?'Got there. ':'Yes. '}${N.pcName(r.m)}${t.q} is ${t.iv.map(i=>N.pcName(r.m+i)).join(', ')}.`,true);}
+  });
+  const base=q.tell;Object.defineProperty(q,'tell',{get(){return step===3?'':base}});const ans=q.answer;q.answer=()=>{if(step<3)ans()};
+ },
+ triads(){
+  const o=open(),lo=Math.floor(rnd()*(o.length-2)),set=[lo,lo+1,lo+2],t=F.TRIAD[rnd()<0.5?'maj':'min'],r=Math.floor(rnd()*12);
+  let taps=[];dots=[];const name=N.pcName(r)+t.q,draw=()=>neck(12,{taps:true,strings:set,label:'Tap the chord'});draw();$('box').scrollLeft=0;
+  head('Build '+name,`One note on each of the ${set.map(sname).join(', ')} strings.`);
+  let shown=false;
+  q={tell:`Here's one way to play it.`,answer(){shown=true;const mid=taps.length?taps.reduce((a,x)=>a+x.f,0)/taps.length:4;
+   const best=F.triadShapes(o,set,r,t.iv,12).sort((a,b)=>dist(a,mid)-dist(b,mid))[0];
+   dots=best.map(x=>D(x,N.mod(x.m-r,12)===0?'root':'near'));draw();N.reveal($('box'),Math.min(...best.map(x=>x.f)),Math.max(...best.map(x=>x.f)))}};
+  const dist=(a,m)=>Math.abs(a.reduce((x,y)=>x+y.f,0)/3-m)*2+Math.max(...a.map(x=>x.f))-Math.min(...a.map(x=>x.f));
+  $('box').onclick=null;
+  $('box').onclick=e=>{const h=e.target.closest('.hit');if(!h||phase!=='ask')return;const p={s:+h.dataset.s,f:+h.dataset.f};p.m=o[p.s]+p.f;
+   if(!set.includes(p.s)){say('Use the three lit strings.');return}
+   ensure();tone(p.m,ctx.currentTime+0.01,0.7);
+   const same=taps.some(x=>x.s===p.s&&x.f===p.f);taps=taps.filter(x=>x.s!==p.s);if(!same)taps.push(p);
+   dots=taps.map(x=>D(x,''));draw();
+   if(taps.length===3)btn('b2','Check',()=>{
+    taps.sort((a,b)=>a.s-b.s);const c=F.checkTriad(taps,r,t.iv);libLink(name);
+    if(c.notes&&c.reach){dots=taps.map(x=>D(x,N.mod(x.m-r,12)===0?'root':'good'));draw();finish(true,`Yes, that's ${name}: ${taps.map(x=>N.pcName(x.m)).join(', ')}.`,true)}
+    else{const got=F.identify(taps.map(x=>x.m));finish(false,c.notes?'Right notes, but more than four frets apart.':`You played ${taps.map(x=>N.pcName(x.m)).join(', ')}`+(got.kind==='chord'?`, which is ${got.name}.`:'.'))}
+   });else btn('b2')};
+ },
+ scales(){
+  const t=F.pick(N.SCALES.concat(N.ARPS),rnd),k=Math.floor(rnd()*12),pos=F.pick(N.positions(open(),k,t),rnd);
+  const free=pos.notes.filter(n=>N.mod(n.m-k,12)!==0),hide=[];while(hide.length<Math.min(3,free.length))hide.push(free.splice(Math.floor(rnd()*free.length),1)[0]);
+  let miss=0,left=hide.length;dots=pos.notes.filter(n=>!hide.includes(n)).map(n=>D(n,N.mod(n.m-k,12)===0?'root':''));
+  const draw=()=>neck(17,{taps:true,label:N.fullName(k,t)});draw();N.reveal($('box'),pos.lo,pos.hi);
+  const count=()=>head(N.fullName(k,t),`Position ${pos.n}, frets ${pos.lo} to ${pos.hi}. ${left} missing.`);count();
+  q={tell:'The missing notes are in yellow.',answer(){hide.forEach(x=>{if(!dots.some(d=>d.s===x.s&&d.f===x.f&&d.cls==='good'))addDot(x,'near')});draw()}};
+  onTap(x=>{
+   const hit=hide.find(h=>h.s===x.s&&h.f===x.f);
+   if(hit){addDot(x,'good');left--;say('')}
+   else if(hide.some(h=>h.m===x.m&&!dots.some(d=>d.s===h.s&&d.f===h.f))){say('Right note, but this position plays it on another string.');return}
+   else if(t.iv.includes(N.mod(x.m-k,12))){say('That note is in it, but it\'s not one of the gaps in this position.');return}
+   else{miss++;addDot(x,'bad');say(`${N.pcName(x.m)} isn't in it.`,'bad')}
+   draw();count();
+   if(!left){link('Open this in Scales',()=>openTool('scales','scales/',`${k}:${t.id}:${pos.n}:${inst}`));if(miss)q.tell='';finish(!miss,miss?`All filled, with ${miss} wrong ${miss===1?'tap':'taps'}.`:'All filled in.',true)}
+  });
+ }
+};
+
+// ---------- sound ----------
+let ctx=null;
+const ref=store.get('tuner.ref',440); // shares the tuner's A setting
+function ensure(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}if(ctx.state!=='running')ctx.resume().catch(()=>{})}
+function tone(m,t,dur){
+ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+ o.type=m<45?'sawtooth':'triangle';o.frequency.value=ref*Math.pow(2,(m-69)/12);lp.type='lowpass';lp.frequency.value=m<45?1100:2600; // bass notes need overtones to be heard on a phone
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.28,t+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(lp);lp.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+0.05);
+}
+
+// ---------- mic, for Play the note ----------
+const PM=GB.parentMic,SIZE=4096;let own=null;
+const micOn=()=>PM?PM.active():!!own;
+function askMic(){
+ head('Play the note','I need the microphone to hear your guitar or bass.');say('');btn('b2');
+ btn('b1','Turn on the mic',async()=>{
+  ensure();
+  try{const r=await GB.getStream();
+   if(!r.shared){const an=ctx.createAnalyser();an.fftSize=SIZE;ctx.createMediaStreamSource(r.stream).connect(an);own={an,buf:new Float32Array(SIZE)}}
+   next();
+  }catch(e){say('The microphone was blocked. Allow it for this page in your browser settings, then try again.','bad')}
+ });
+}
+function samples(){
+ if(PM)return PM.read(SIZE);
+ if(!own)return null;own.an.getFloatTimeDomainData(own.buf);return {data:own.buf,sampleRate:ctx.sampleRate};
+}
+let yb=null;
+function yin(b,sr){ // the same pitch reading as the tuner
+ const half=b.length>>1,t0=Math.floor(sr/1400),t1=Math.min(half-1,Math.floor(sr/36));
+ if(!yb||yb.length!==t1+1)yb=new Float32Array(t1+1);
+ yb[0]=1;let sum=0;
+ for(let t=1;t<=t1;t++){let s=0;for(let i=0;i<half;i++){const x=b[i]-b[i+t];s+=x*x}sum+=s;yb[t]=sum?s*t/sum:1}
+ for(let t=t0;t<t1;t++)if(yb[t]<0.12){while(t+1<t1&&yb[t+1]<yb[t])t++;const a=yb[t-1],c=yb[t+1],den=a+c-2*yb[t];return sr/(t+(den?(a-c)/(2*den):0))}
+ return null;
+}
+let listening=false,target=null,heard=null,heldOver=null,quiet=0,hist=[],rightFor=0,wrongFor=0,slips=0,lastT=0,fr=0;
+function listen(now){
+ requestAnimationFrame(listen);
+ if(!listening||fr++&1)return;
+ const dt=Math.min(120,now-lastT);lastT=now;
+ if(!micOn()){say('The mic is off. Turn it on at the top.','bad');return}
+ const r=samples();if(!r)return;
+ let rms=0;for(let i=0;i<r.data.length;i++)rms+=r.data[i]*r.data[i];rms=Math.sqrt(rms/r.data.length);
+ const f=rms>0.006?yin(r.data,r.sampleRate):null;
+ if(!f){if(++quiet>6){heard=null;heldOver=null;hist=[];rightFor=wrongFor=0}return}
+ quiet=0;hist.push(69+12*Math.log2(f/ref));if(hist.length>5)hist.shift();
+ const m=Math.round([...hist].sort((a,b)=>a-b)[hist.length>>1]);
+ if(m!==heard){heard=m;rightFor=wrongFor=0}
+ if(m===heldOver)return;heldOver=null; // still ringing from the last question
+ const ok=q.spots().some(x=>x.m===m);
+ if(ok){rightFor+=dt;if(rightFor>220){const p=q.spots().find(x=>x.m===m);dots=[D(p,'good')];neck(maxF,{strings:[p.s]});N.reveal($('box'),p.f,p.f);
+  mark(p,!slips);if(slips)q.answer=null,q.tell='';finish(!slips,slips?`That's ${N.pcName(m)}, after a wrong note first.`:`Yes, ${N.pcName(m)}.`)}}
+ else{const was=wrongFor;wrongFor+=dt;if(was<=500&&wrongFor>500){slips++;
+  say(N.mod(m-target.m,12)===0?`That's a ${N.pcName(m)}, but not one on this string. Try the ${sname(target.s)} string.`:`That's ${N.pcName(m)}. Try again.`,'bad')}}
+}
+requestAnimationFrame(listen);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx)ctx.resume().catch(()=>{})});
+
+showSeg();show();
+}
+</script>
+</body>
+</html>

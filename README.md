@@ -2,7 +2,13 @@
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Metronome) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #scales, #fretboard, #metronome), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+
+## Scales and Fretboard Trainer (added 28 Dec 2026)
+
+- scales/ shows 11 scales and 7 arpeggios for guitar or bass, over the whole neck or one position at a time, with Play along at the Metronome's saved tempo. scales/neck-core.js holds the positions and the neck drawing.
+- fretboard/ has Explore (tap a shape, get its name), Train (name, find, beat the clock, play into the mic, thirds and fifths, triads, scale gaps) and Progress. fretboard/fret-core.js names the chords and makes the questions.
+- Links between tools: #9:minpent:2 opens Scales at A minor pentatonic, position 2 (add :bass for bass).
 
 ## Chord Detector (was Chord Listener)
 
