@@ -42,6 +42,14 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
 .dot.shape circle{stroke:var(--warm);stroke-width:3.5}.dot.root.shape circle{stroke:#fff;stroke-width:2.5}
 #posMode{display:flex;gap:6px;margin-bottom:8px}#posMode button{flex:1;font-weight:600}
 #caged{width:100%;margin-top:10px}
+#guide{margin:8px 0 2px;display:flex;flex-direction:column;gap:6px}
+#strip{display:flex;gap:6px;align-items:center}
+#strip button{flex:1;min-height:40px;padding:0;font:700 19px/1 "Barlow Condensed",sans-serif;background:var(--panel);border:2px solid var(--c);color:var(--ink)}
+#strip button[aria-pressed="true"]{background:var(--c);color:#07090c}
+#strip span{color:var(--dim);font-size:13px;flex:none}
+#gtext{font-size:14px;color:var(--dim);margin:0}
+#gtext b{color:var(--ink)}
+.band{cursor:pointer}
 .controls{display:flex;gap:8px;margin-top:12px}
 #play{flex:2;background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:18px;min-height:52px}
 #play.on{background:var(--panel);color:var(--ink)}
@@ -69,6 +77,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
  <div class="label">Position</div>
  <div id="posMode" role="group" aria-label="Kind of position"><button data-pm="num">Numbered</button><button data-pm="caged">CAGED shapes</button></div>
  <div id="pos" role="group" aria-label="Position"></div>
+ <div id="guide" hidden><div id="strip" role="group" aria-label="CAGED order"></div><p id="gtext"></p></div>
  <div id="box"></div>
  <div class="controls">
   <button id="play">Play along</button>
@@ -86,7 +95,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
  </div>
  <button id="lib" hidden></button>
  <button id="caged" hidden></button>
- <p class="note">Orange is the root note. The low string is at the bottom, like tab. Position 1 starts on the root on the low string. CAGED shapes show the major scale, major pentatonic or major arpeggio around each of the five chord shapes, with the chord notes ringed. Play along counts you in, goes up and back down, then loops. It shares its tempo with the Metronome.</p>
+ <p class="note">Orange is the root note. The low string is at the bottom, like tab. Position 1 starts on the root on the low string. CAGED shapes show the scale around each of the five chord shapes (C, A, G, E and D), which follow each other in that order up the neck. For the major sounds the chord notes are ringed. Minor scales use the shapes of their relative major, which has the same notes: C minor uses E♭ major's. Play along counts you in, goes up and back down, then loops. It shares its tempo with the Metronome.</p>
 </main>
 <script src="../modes.js"></script>
 <script src="neck-core.js"></script>
@@ -100,8 +109,12 @@ let key=raw.get('scales.key',9),type=raw.get('scales.type','minpent'),inst=raw.g
 let degrees=raw.get('scales.degrees',false),bpm=80,sub=raw.get('scales.sub',2),clickOn=raw.get('scales.click',true);
 if(!N.byId(type))type='minpent';if(!N.INST[inst])inst='guitar';
 let ps=[],cur=null,caged=raw.get('scales.caged',false);
-// CAGED shapes go with the major sounds: the major scale, the major pentatonic and the major arpeggio
-const CAGED_KIND={major:'major',majpent:'majpent','a-maj':'arp'};
+// CAGED shapes go with the major sounds, and with the minor ones through their relative major (C minor uses E♭ major's shapes)
+const CAGED_KIND={major:'major',majpent:'majpent','a-maj':'arp',minor:'minor',minpent:'minpent',blues:'blues','a-min':'marp'};
+const isMinorKind=()=>CG.KINDS[CAGED_KIND[type]].ring===false;
+const cagedRoot=()=>N.mod(key+(isMinorKind()?CG.REL:0),12);
+const STR=['low E','A','D','G','B','high E'];
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 const cagedOk=()=>inst==='guitar'&&!!CAGED_KIND[type];
 
 $('key').innerHTML=N.NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
@@ -124,16 +137,17 @@ function go(){
  stop();
  const t=N.byId(type),open=N.INST[inst].open;
  const useCaged=caged&&cagedOk();
- ps=useCaged?CG.places(key,FRETS).map((p,i)=>Object.assign(CG.box(key,p,CAGED_KIND[type]),{n:i+1,place:p})):N.positions(open,key,t);
+ ps=useCaged?CG.places(cagedRoot(),FRETS).map((p,i)=>Object.assign(CG.box(cagedRoot(),p,CAGED_KIND[type]),{n:i+1,place:p})):N.positions(open,key,t);
  if(pos>ps.length)pos=1;
  $('posMode').hidden=inst!=='guitar';
  document.querySelectorAll('[data-pm]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.pm==='caged')===caged)));
- $('caged').hidden=!useCaged;$('caged').textContent=`See all five ${N.pcName(key)} shapes in Chord Library`;
+ $('caged').hidden=!useCaged;if(useCaged)$('caged').textContent=`See all five ${N.pcName(cagedRoot())} shapes in Chord Library`;
  cur=ps[(pos||1)-1];
  ['key','type','inst','pos'].forEach(k=>raw.set('scales.'+k,{key,type,inst,pos}[k]));
  $('key').value=key;$('type').value=type;$('inst').value=inst;
  $('title').textContent=N.fullName(key,t);
- $('info').textContent='Notes: '+t.iv.map(i=>N.pcName(key+i)).join(', ')+'.'+(useCaged?` Ringed notes are the ${N.pcName(key)} chord in that shape.`:caged&&inst==='guitar'?' CAGED shapes are for the major scale, major pentatonic and major arpeggio, so these are the numbered positions.':'');
+ $('info').textContent='Notes: '+t.iv.map(i=>N.pcName(key+i)).join(', ')+'.'+(useCaged?(isMinorKind()?` ${N.pcName(key)} minor has the same notes as ${N.pcName(cagedRoot())} major, so these are ${N.pcName(cagedRoot())} major's CAGED shapes. Orange notes are ${N.pcName(key)}.`:` Ringed notes are the ${N.pcName(key)} chord in that shape.`):caged&&inst==='guitar'?' CAGED shapes are for the major and minor scales, pentatonics, blues and the major and minor arpeggios, so these are the numbered positions.':'');
+ guide(useCaged);
  $('pos').innerHTML=`<button data-p="0" aria-pressed="${pos===0}">Whole<small>neck</small></button>`+ps.map(p=>`<button data-p="${p.n}" aria-pressed="${pos===p.n}">${p.letter?p.letter+' shape':p.n}<small>${p.lo}–${p.hi}</small></button>`).join('');
  const chord=t.chord!==undefined?N.pcName(key)+t.chord:null;
  $('lib').hidden=!chord;$('lib').dataset.c=chord||'';
@@ -142,6 +156,25 @@ function go(){
  N.reveal($('box'),pos?cur.lo:0,pos?cur.hi:5);
  const b=$('pos').querySelector('[aria-pressed="true"]');if(b)$('pos').scrollLeft=b.offsetLeft-$('pos').clientWidth/2+b.offsetWidth/2;
 }
+// the CAGED order strip and one line about the shape picked
+function guide(useCaged){
+ $('guide').hidden=!useCaged;if(!useCaged)return;
+ const R=N.pcName(cagedRoot()),K=N.pcName(key),minor=isMinorKind(),L=pos?cur.letter:null;
+ $('strip').innerHTML=CG.ORDER.map((l,i)=>`${i?'<span>›</span>':''}<button data-l="${l}" style="--c:${CG.COLOURS[l]}" aria-pressed="${l===L}" aria-label="${l} shape">${l}</button>`).join('');
+ if(!L){$('gtext').innerHTML=`The five shapes join up the neck in the order C, A, G, E, D, then start again. Tap a letter, or a coloured band above the neck, to see one shape.`;return}
+ const p=cur.place,prev=CG.ORDER[(CG.ORDER.indexOf(L)+4)%5],next=CG.nextLetter(L);
+ const strs=pc=>[...new Set(cur.notes.filter(n=>N.mod(n.m-pc,12)===0).map(n=>n.s))].sort((a,b)=>a-b).map(s=>STR[s]);
+ const chordRoots=[...new Set(p.notes.filter(n=>N.mod(n.m-cagedRoot(),12)===0).map(n=>n.s))].sort((a,b)=>a-b).map(s=>STR[s]);
+ const what=minor?`Built round ${R}'s ${L} shape, the ${R} chord played like an open ${L} chord. ${K} roots sit on the ${list(strs(key))} string${strs(key).length>1?'s':''}.`:
+  `The ${K} chord played like an open ${L} chord, with its roots on the ${list(chordRoots)} string${chordRoots.length>1?'s':''}.`;
+ $('gtext').innerHTML=`<b>${L} shape</b> · frets ${cur.lo}–${cur.hi}. ${what} Next up the neck is the ${next} shape, and the ${prev} shape is just below.`;
+}
+$('strip').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const at=pos?cur.lo:0,mine=ps.filter(p=>p.letter===b.dataset.l);if(!mine.length)return;
+ const pick=mine.reduce((a,c)=>Math.abs(c.lo-at)<Math.abs(a.lo-at)?c:a);
+ pos=pick.n;go();
+};
 function draw(){
  const t=N.byId(type),open=N.INST[inst].open,frets=Math.max(FRETS,...ps.map(p=>p.hi));
  const inPos=new Set(cur.notes.map(n=>n.s+'-'+n.f)),ring=new Set(pos&&cur.letter?cur.notes.filter(n=>n.shape).map(n=>n.s+'-'+n.f):[]);
@@ -150,18 +183,20 @@ function draw(){
   return {s:n.s,f:n.f,text:degrees?N.degree(iv,t):N.pcName(n.m),cls:(iv===0?'root':'')+(pos&&!inPos.has(n.s+'-'+n.f)?' faint':'')+(ring.has(n.s+'-'+n.f)?' shape':'')};
  });
  const x=$('box').scrollLeft;
- $('box').innerHTML=N.neckSVG({open,frets,dots,label:`${N.fullName(key,t)}${pos?`, ${cur.letter?cur.letter+' shape':'position '+pos}, frets ${cur.lo} to ${cur.hi}`:', whole neck'}`});
+ const bands=[];
+ if(ps.length&&ps[0].letter){const ends=[];ps.forEach(p=>{let r=0;while(ends[r]!=null&&ends[r]>=p.lo)r++;ends[r]=p.hi;bands.push({lo:p.lo,hi:p.hi,text:p.letter,colour:CG.COLOURS[p.letter],row:r,n:p.n,on:pos===p.n})})}
+ $('box').innerHTML=N.neckSVG({open,frets,dots,bands,label:`${N.fullName(key,t)}${pos?`, ${cur.letter?cur.letter+' shape':'position '+pos}, frets ${cur.lo} to ${cur.hi}`:', whole neck'}`});
  $('box').scrollLeft=x;
  $('show').textContent=degrees?'Show C D E':'Show 1 3 5';
 }
 $('pos').onclick=e=>{const b=e.target.closest('button');if(b){pos=+b.dataset.p;go()}};
 $('posMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;caged=b.dataset.pm==='caged';raw.set('scales.caged',caged);pos=pos?1:0;go()};
 $('caged').onclick=()=>{
- stop();const arg=N.pcName(key)+':caged'+(pos&&cur.letter?':'+(pos-1):''); // Chord Library numbers the same shapes from 0
+ stop();const arg=N.pcName(cagedRoot())+':caged'+(pos&&cur.letter?':'+(pos-1):''); // Chord Library numbers the same shapes from 0
  if(window.GigBag.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('shapes',arg);
  else location.href=window.GigBag.root+'shapes/#'+encodeURIComponent(arg);
 };
-$('box').onclick=e=>{const d=e.target.closest('.dot');if(d&&!on){ensure();tone(N.INST[inst].open[+d.dataset.s]+ +d.dataset.f,ctx.currentTime+0.02,0.9)}};
+$('box').onclick=e=>{const bd=e.target.closest('.band');if(bd){pos=+bd.dataset.n;go();return}const d=e.target.closest('.dot');if(d&&!on){ensure();tone(N.INST[inst].open[+d.dataset.s]+ +d.dataset.f,ctx.currentTime+0.02,0.9)}};
 $('lib').onclick=()=>{
  stop();const c=$('lib').dataset.c;
  if(window.GigBag.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('shapes',c);

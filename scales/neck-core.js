@@ -112,11 +112,19 @@
   const CW = 48, RH = 37, L = 34, T = 2;
   const cx = f => (f === 0 ? L + 17 : L + 34 + (f - 0.5) * CW);
   function width(frets) { return L + 34 + frets * CW + 10; }
+  // o.bands (optional): [{lo, hi, text, colour, row, n}] coloured bars above the neck, such as the CAGED shapes
+  const BH = 24;
   function neckSVG(o) {
-    const n = o.open.length, W = width(o.frets), H = T + n * RH + 26;
-    const y = s => T + (n - 1 - s) * RH + RH / 2, nut = L + 34;
+    const rows = o.bands && o.bands.length ? Math.max(...o.bands.map(b => b.row || 0)) + 1 : 0, T2 = T + rows * BH + (rows ? 6 : 0);
+    const n = o.open.length, W = width(o.frets), H = T2 + n * RH + 26;
+    const y = s => T2 + (n - 1 - s) * RH + RH / 2, nut = L + 34;
     const top = y(n - 1), bot = y(0);
     let g = `<svg class="neck" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${o.taps ? 'group' : 'img'}" aria-label="${o.label || 'Neck'}">`;
+    (o.bands || []).forEach(b => {
+      const x1 = b.lo ? nut + (b.lo - 1) * CW : L, x2 = nut + Math.min(b.hi, o.frets) * CW, by = T + (b.row || 0) * BH;
+      g += `<g class="band" data-n="${b.n}"><rect x="${x1 + 1}" y="${by}" width="${x2 - x1 - 2}" height="${BH - 4}" rx="8" fill="${b.colour}" fill-opacity="${b.on ? 0.9 : 0.28}" stroke="${b.colour}" stroke-width="1.5"/>` +
+        `<text x="${(x1 + x2) / 2}" y="${by + 15}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${b.on ? '#07090c' : '#eef1f4'}">${b.text}</text></g>`;
+    });
     g += `<rect x="${nut}" y="${top - 12}" width="${o.frets * CW}" height="${bot - top + 24}" rx="4" fill="#161b22"/>`;
     [3, 5, 7, 9, 15, 17, 19, 21].forEach(f => { if (f <= o.frets) g += `<circle cx="${cx(f)}" cy="${(top + bot) / 2}" r="5" fill="#2b333d"/>`; });
     if (o.frets >= 12) [-1, 1].forEach(d => { g += `<circle cx="${cx(12)}" cy="${(top + bot) / 2 + d * RH}" r="5" fill="#2b333d"/>`; });

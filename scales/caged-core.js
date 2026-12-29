@@ -19,8 +19,17 @@
   const KINDS = {
     major: { label: 'major scale', iv: [0, 2, 4, 5, 7, 9, 11] },
     majpent: { label: 'major pentatonic', iv: [0, 2, 4, 7, 9] },
-    arp: { label: 'arpeggio', iv: [0, 4, 7] }
+    arp: { label: 'arpeggio', iv: [0, 4, 7] },
+    // minor sounds sit in their relative major's shapes (C minor uses E♭ major's), so these are counted from the
+    // relative major's root: C minor pentatonic is E♭ major pentatonic, C blues adds G♭, the C minor arpeggio is C E♭ G.
+    // ring: false, because the major chord shape isn't the chord these are built on.
+    minor: { label: 'minor scale', iv: [0, 2, 4, 5, 7, 9, 11], ring: false },
+    minpent: { label: 'minor pentatonic', iv: [0, 2, 4, 7, 9], ring: false },
+    blues: { label: 'blues scale', iv: [0, 2, 3, 4, 7, 9], ring: false },
+    marp: { label: 'minor arpeggio', iv: [0, 4, 9], ring: false }
   };
+  // how far above a minor root its relative major is
+  const REL = 3;
 
   // Every place each shape fits for a major chord on rootPc, up to maxFret, lowest first.
   function places(rootPc, maxFret) {
@@ -56,17 +65,17 @@
         const m = o + f;
         const dup = notes.findIndex(n => n.m === m);
         if (dup >= 0) notes.splice(dup, 1); // the G and B strings can share a note: keep the higher string
-        notes.push({ s, f, m, shape: p.frets[s] === f, root: mod(m - rootPc, 12) === 0 });
+        notes.push({ s, f, m, shape: k.ring !== false && p.frets[s] === f, root: mod(m - rootPc, 12) === 0 });
       }
     });
     // a chord note the shape plays on a lower string must stay, even when the B string has the same note
-    p.notes.forEach(c => { if (!notes.some(n => n.s === c.s && n.f === c.f)) notes.push({ s: c.s, f: c.f, m: c.m, shape: true, root: mod(c.m - rootPc, 12) === 0 }); });
+    if (k.ring !== false) p.notes.forEach(c => { if (!notes.some(n => n.s === c.s && n.f === c.f)) notes.push({ s: c.s, f: c.f, m: c.m, shape: true, root: mod(c.m - rootPc, 12) === 0 }); });
     notes.sort((a, b) => a.m - b.m || a.s - b.s);
     return { letter: p.letter, notes, lo: Math.min(...notes.map(n => n.f)), hi: Math.max(...notes.map(n => n.f)) };
   }
   // A tap at string s, fret f: is it a root note of this placed shape?
   const isRootOf = (p, rootPc, s, f) => p.frets[s] === f && mod(OPEN[s] + f - rootPc, 12) === 0;
 
-  const api = { SHAPES, ORDER, nextLetter, COLOURS, KINDS, OPEN, places, run, window, box, isRootOf };
+  const api = { SHAPES, ORDER, nextLetter, COLOURS, KINDS, REL, OPEN, places, run, window, box, isRootOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CG = api;
 })(typeof window !== 'undefined' ? window : this);

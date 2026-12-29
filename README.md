@@ -93,3 +93,8 @@ Cris asked for the CAGED system, linked with the fretboard tools. scales/caged-c
 - Use wired headphones when layering, or the speaker's sound is recorded into each layer. loop-core.js holds the sums (loop length, offsets, the delay measure) for testing.
 - The modebar now has five tools to a row.
 - Not tried on a real iPhone: how late it hears, and whether the speaker plays quieter while the mic is on.
+
+## More CAGED in Scales (added 29 Dec 2026)
+- Minor pentatonic, blues, minor and the minor arpeggio now get CAGED shapes too, from their relative major (C minor uses E♭ major's shapes; caged-core.js KINDS minor/minpent/blues/marp, REL = 3). No chord rings for these, since the major chord shape isn't their chord; orange is still the minor root.
+- A C A G E D strip and one line about the shape picked: its frets, where its roots sit, and which shapes are next up and just below. Tap a letter to jump to the nearest one.
+- In CAGED mode the neck has coloured bands above it for each shape (neck-core.js neckSVG option bands); tap one to open that shape.
