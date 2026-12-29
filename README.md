@@ -1,8 +1,8 @@
-# Gig Bag (tuner, harmony trainer, ear trainer, chord detector, chord library, scales, fretboard trainer, metronome and looper)
+# Gig Bag (tuner, harmony trainer, ear trainer, chord detector, chord library, scales, fretboard trainer, metronome, looper and jam)
 
 Cris named the combined app Gig Bag on 27 Dec 2026: Tune, Harmony and Chords, switched with modes.js. Page titles read "Gig Bag · Tune" and so on, and a page added to the home screen is named Gig Bag. Web addresses are unchanged.
 
-Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome, Looper) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #scales, #fretboard, #metronome, #looper), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active, wake, context, analyser, drop). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
+Front page: https://crispiandean.github.io/chord-listener/gigbag/ (gigbag/index.html) opens Gig Bag; add that one to the home screen. It runs the tools (Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome, Looper, Jam) inside itself (#tuner, #harmony, #ear, #chords, #shapes, #scales, #fretboard, #metronome, #looper, #jam), so the mic is asked for once per opening and shared: window.GigBagMic (get, read, stop, active, wake, context, analyser, drop). A button at the top shows when the mic is listening and turns it off. Tools opened on their own still ask for the mic themselves, and their switch links into the front page. Every tool page shows "Gig Bag" at the top, linking back to it. The icon is gigbag/apple-touch-icon.png.
 
 ## Scales and Fretboard Trainer (added 28 Dec 2026)
 
@@ -98,3 +98,9 @@ Cris asked for the CAGED system, linked with the fretboard tools. scales/caged-c
 - Minor pentatonic, blues, minor and the minor arpeggio now get CAGED shapes too, from their relative major (C minor uses E♭ major's shapes; caged-core.js KINDS minor/minpent/blues/marp, REL = 3). No chord rings for these, since the major chord shape isn't their chord; orange is still the minor root.
 - A C A G E D strip and one line about the shape picked: its frets, where its roots sit, and which shapes are next up and just below. Tap a letter to jump to the nearest one.
 - In CAGED mode the neck has coloured bands above it for each shape (neck-core.js neckSVG option bands); tap one to open that shape.
+
+## Fretboard Trainer gaps and Jam (added 29 Dec 2026)
+- Fretboard Trainer: Intervals: tap them (tap the exact note a named interval above the orange root, any string), Intervals: name them (two notes within a four-fret reach, 12 buttons m2 to P8), Arpeggio gaps (arpeggios only; Scale gaps is now scales only).
+- Step by step tab: 13 steps for guitar, 12 for bass (fret-core.js PATH): notes string by string, find notes, sharps and flats, every string, thirds and fifths, both interval drills, triads, scale gaps, arpeggio gaps. 8 of 10 passes a step; best scores in fret.path. A step uses its own strings and frets and puts yours back after.
+- Progress has "Practise the notes you're still learning" (notes tried but not yet right twice in a row). Name the note and Find the note already brought missed notes back more often.
+- jam/: common chord progressions in any major or minor key (jam-core.js PROGS): I–IV–V, I–V–vi–IV, I–vi–IV–V, vi–IV–I–V, I–IV–vi–V, I–vi–ii–V, ii–V–I, I–♭VII–IV, 12-bar blues; minor i–iv–v, i–iv–V, i–VI–III–VII, i–VII–VI–VII, i–VII–VI–V, iiø–V–i, minor 12-bar blues. One box a bar with numerals, tap to hear, Shapes opens Chord Library, the seven chords in the key, and scales to solo with (opens Scales). Hear the chords plays them once at the Metronome's tempo. No backing yet. #7:major:1-5-6-4 opens G major I–V–vi–IV.

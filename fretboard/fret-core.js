@@ -98,6 +98,36 @@
     return all;
   }
 
-  const api = { CHORDS, identify, pick, natural, key, KNOWN, mark, pool, pickSpot, TRIAD, triadShapes, checkTriad, dayKey, addScore };
+  // ---------- intervals ----------
+  // by half steps above the root; short is the button label (m minor, M major, P perfect)
+  const IVN = [
+    { name: 'unison', short: 'P1' }, { name: 'minor 2nd', short: 'm2' }, { name: 'major 2nd', short: 'M2' }, { name: 'minor 3rd', short: 'm3' },
+    { name: 'major 3rd', short: 'M3' }, { name: 'perfect 4th', short: 'P4' }, { name: 'flat 5th', short: '♭5' }, { name: 'perfect 5th', short: 'P5' },
+    { name: 'minor 6th', short: 'm6' }, { name: 'major 6th', short: 'M6' }, { name: 'minor 7th', short: 'm7' }, { name: 'major 7th', short: 'M7' },
+    { name: 'octave', short: 'P8' }
+  ];
+  const art = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+
+  // ---------- step by step ----------
+  // strs: strings for the note steps ('all' for every string); guitar: guitar only (bass has four strings)
+  const PATH = [
+    { id: 'e-nat', label: 'Notes on the low E string', drill: 'name', strs: [0], fret: 12, sharps: false },
+    { id: 'a-nat', label: 'Notes on the A string', drill: 'name', strs: [1], fret: 12, sharps: false },
+    { id: 'ea-find', label: 'Find notes on the E and A strings', drill: 'find', strs: [0, 1], fret: 12, sharps: false },
+    { id: 'ea-sharp', label: 'Sharps and flats on E and A', drill: 'name', strs: [0, 1], fret: 12, sharps: true },
+    { id: 'dg', label: 'Notes on the D and G strings', drill: 'name', strs: [2, 3], fret: 12, sharps: true },
+    { id: 'be', label: 'Notes on the B and high E strings', drill: 'name', strs: [4, 5], fret: 12, sharps: true, guitar: true },
+    { id: 'all', label: 'Notes on every string', drill: 'name', strs: 'all', fret: 12, sharps: true },
+    { id: 'thirds', label: 'Thirds and fifths', drill: 'thirds' },
+    { id: 'int-find', label: 'Intervals: tap them', drill: 'int-find' },
+    { id: 'int-name', label: 'Intervals: name them', drill: 'int-name' },
+    { id: 'triads', label: 'Triads', drill: 'triads' },
+    { id: 'scales', label: 'Scale gaps', drill: 'scales' },
+    { id: 'arps', label: 'Arpeggio gaps', drill: 'arps' }
+  ];
+  const PASS = 8; // of 10
+  const pathFor = inst => PATH.filter(st => !(st.guitar && inst !== 'guitar'));
+
+  const api = { IVN, art, PATH, PASS, pathFor, CHORDS, identify, pick, natural, key, KNOWN, mark, pool, pickSpot, TRIAD, triadShapes, checkTriad, dayKey, addScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FC = api;
 })(typeof window !== 'undefined' ? window : this);

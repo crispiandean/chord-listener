@@ -1,6 +1,6 @@
-// Gig Bag: the name, a link to the front page (gigbag/), one switch for Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome and Looper,
+// Gig Bag: the name, a link to the front page (gigbag/), one switch for Tuner, Harmony, Ear Trainer, Chord Detector, Chord Library, Scales, Fretboard Trainer, Metronome, Looper and Jam,
 // and a shared microphone when a tool runs inside the Gig Bag front page (so the mic is asked for once).
-// Each tool page has <nav data-modebar data-mode="tune|harmony|ear|chords|shapes|scales|fretboard|metronome|looper"></nav> and loads this file.
+// Each tool page has <nav data-modebar data-mode="tune|harmony|ear|chords|shapes|scales|fretboard|metronome|looper|jam"></nav> and loads this file.
 (function () {
   var me = document.currentScript;
   var root = new URL('.', me ? me.src : location.href).href; // the site's root folder
@@ -14,7 +14,8 @@
     { id: 'scales', hash: 'scales', label: 'Scales', page: root + 'scales/', mic: false },
     { id: 'fretboard', hash: 'fretboard', label: 'Fretboard Trainer', page: root + 'fretboard/', mic: false }, // asks for the mic itself, only for Play the note
     { id: 'metronome', hash: 'metronome', label: 'Metronome', page: root + 'metronome/', mic: false },
-    { id: 'looper', hash: 'looper', label: 'Looper', page: root + 'looper/', mic: true }
+    { id: 'looper', hash: 'looper', label: 'Looper', page: root + 'looper/', mic: true },
+    { id: 'jam', hash: 'jam', label: 'Jam', page: root + 'jam/', mic: false }
   ];
 
   // Inside the front page, the tool shares its microphone (window.parent.GigBagMic).
@@ -25,7 +26,7 @@
   var css = '.gb-head{display:block;width:calc(100% - 24px);max-width:440px;margin:6px auto 4px;box-sizing:border-box;flex:none;align-self:center}' +
     '.gb-brand{display:block;text-align:center;font:700 22px/1.1 "Barlow Condensed",Inter,system-ui,sans-serif;letter-spacing:.04em;' +
     'color:#ff8a3d;text-decoration:none;padding:2px 0 6px}' +
-    // nine tools: two rows of five on every screen, with two-word names on two lines and the text a touch smaller on narrow phones
+    // ten tools: two rows of five on every screen, with two-word names on two lines and the text a touch smaller on narrow phones
     '.modebar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px;width:100%;box-sizing:border-box;border-radius:20px;' +
     'background:rgba(128,128,128,.14);border:1px solid rgba(128,128,128,.28)}' +
     '.modebar a{min-width:0;padding:2px 1px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:36px;border-radius:17px;' +

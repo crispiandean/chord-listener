@@ -25,7 +25,7 @@ button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);colo
 button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 button:disabled{opacity:.45}
 main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
-.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1;padding:0 6px}
+.seg{display:flex;gap:6px;margin-top:8px}.seg button{flex:1;padding:0 4px;line-height:1.1}
 .two{display:grid;grid-template-columns:1fr 7em;gap:8px;margin-top:8px}
 .label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
 #box{overflow-x:auto;margin:8px -14px 0;padding:0 14px;-webkit-overflow-scrolling:touch}
@@ -53,6 +53,13 @@ main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
 #score{color:var(--dim);font-size:14px;margin-top:10px}
 #strs{display:flex;gap:6px}#strs button{flex:1;padding:0;font-weight:600}
 .small{color:var(--dim);font-size:14px}
+#pathList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.step{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;min-height:52px}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--line);font-weight:700;font-size:14px}
+.step .t{flex:1;font-weight:600;font-size:15px}.step small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.step.passed .n{background:var(--ok);color:#07090c}
+.step.next{border-color:var(--warm)}.step.next .n{background:var(--warm);color:#140a02}
+#names.iv button{font-size:19px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -60,12 +67,12 @@ main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
 <nav data-modebar data-mode="fretboard"></nav>
 <main>
  <div class="seg" role="group" aria-label="Section">
-  <button data-tab="explore">Explore</button><button data-tab="train">Train</button><button data-tab="progress">Progress</button>
+  <button data-tab="explore">Explore</button><button data-tab="train">Train</button><button data-tab="path">Step by step</button><button data-tab="progress">Progress</button>
  </div>
  <div class="two" id="drillRow">
   <select id="drill" aria-label="Drill">
    <option value="name">Name the note</option><option value="find">Find the note</option><option value="clock">Beat the clock</option><option value="play">Play the note</option>
-   <option value="thirds">Thirds and fifths</option><option value="triads">Triads</option><option value="scales">Scale gaps</option>
+   <option value="thirds">Thirds and fifths</option><option value="int-find">Intervals: tap them</option><option value="int-name">Intervals: name them</option><option value="triads">Triads</option><option value="scales">Scale gaps</option><option value="arps">Arpeggio gaps</option>
    <optgroup label="CAGED (guitar)">
     <option value="cg-name">Name the CAGED shape</option><option value="cg-find">Find the shape</option><option value="cg-next">Next shape up</option><option value="cg-five">Five shapes against the clock</option>
    </optgroup>
@@ -73,6 +80,7 @@ main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
   <select id="inst" aria-label="Guitar or bass"></select>
  </div>
  <div id="head"><div id="big" aria-live="polite"></div><div id="sub"></div></div>
+ <div id="pathList" hidden></div>
  <div id="box"></div>
  <div id="msg" aria-live="polite"></div>
  <div id="names" role="group" aria-label="Note names" hidden></div>
@@ -137,11 +145,12 @@ $('inst').onchange=()=>{inst=$('inst').value;store.set('fret.inst',inst);showSeg
 $('drill').onchange=()=>{drill=$('drill').value;store.set('fret.drill',drill);show()};
 
 function show(){
+ restore();
  clearTimeout(auto);clearInterval(clockT);q=null;phase='idle';asked=0;right=0;prev=null;listening=false;
  $('inst').value=inst;$('drill').value=drill;$('drill').hidden=tab!=='train';$('drillRow').style.gridTemplateColumns=tab==='train'?'':'1fr';
  $('names').hidden=true;$('opts').hidden=!(tab==='train'&&['name','find','play','clock'].includes(drill));
- $('score').textContent='';say('');link();$('box').scrollLeft=0;
- if(tab==='explore')explore();else if(tab==='progress')progress();else intro();
+ $('score').textContent='';say('');link();$('box').scrollLeft=0;$('pathList').hidden=tab!=='path';$('names').classList.remove('iv');
+ if(tab==='explore')explore();else if(tab==='progress')progress();else if(tab==='path')pathView();else intro();
 }
 
 // ---------- Explore: tap a shape, get its name ----------
@@ -185,11 +194,44 @@ function progress(){
  btn('b1','Practise',()=>{tab='train';store.set('fret.tab',tab);if(!['name','find','play','clock'].includes(drill)){drill='name';store.set('fret.drill',drill)}showSeg();show()});
  let sure=false;btn('b2','Start over',()=>{if(!sure){sure=true;$('b2').textContent='Tap again to clear';return}
   Object.keys(spots).forEach(k=>{if(k.startsWith(inst+':'))delete spots[k]});store.set('fret.spots',spots);progress()},!Object.keys(spots).some(k=>k.startsWith(inst+':')));
+ const weak=all.filter(p=>v(p)!==undefined&&v(p)<F.KNOWN);
+ if(weak.length)link(`Practise the ${weak.length} note${weak.length>1?'s':''} you're still learning`,()=>runStep({id:'weak',label:'Notes you\'re still learning',drill:'name',weak:weak}));
  showScore();
 }
 
+// ---------- Step by step ----------
+let pathStep=null,saved=null,poolOverride=null;
+function restore(){
+ if(!saved)return;
+ drill=saved.drill;strs=saved.strs;maxF=saved.maxF;sharps=saved.sharps;saved=null;pathStep=null;poolOverride=null;
+}
+function pathView(){
+ dots=[];$('box').innerHTML='';$('box').onclick=null;
+ const list=F.pathFor(inst),rec=store.get('fret.path',{})[inst]||{},best=st=>rec[st.id];
+ const done=list.filter(st=>(best(st)||0)>=F.PASS).length,nextI=list.findIndex(st=>(best(st)||0)<F.PASS);
+ head(`Step by step: ${done} of ${list.length}`,`Get ${F.PASS} of 10 right to pass a step. Start wherever you like.`);
+ $('pathList').innerHTML=list.map((st,i)=>{const b=best(st),ok=(b||0)>=F.PASS;
+  return `<button data-i="${i}" class="step${ok?' passed':''}${i===nextI?' next':''}"><span class="n">${ok?'✓':i+1}</span><span class="t">${st.label}<small>${b!=null?`Best ${b} of 10`:i===nextI?'Up next':'Not tried yet'}</small></span></button>`}).join('');
+ $('pathList').onclick=e=>{const b=e.target.closest('.step');if(b)runStep(list[+b.dataset.i])};
+ btn('b1',nextI>=0?`Start step ${nextI+1}`:'Go again from step 1',()=>runStep(list[nextI>=0?nextI:0]));btn('b2');
+ showScore();
+}
+// runs one step with its own strings and frets, then puts your own settings back
+function runStep(st){
+ restore();
+ saved={drill,strs:JSON.parse(JSON.stringify(strs)),maxF,sharps};
+ pathStep=st;drill=st.drill;
+ if(st.weak){poolOverride=st.weak;strs[inst]=open().map((_,i)=>i);maxF=12;sharps=true}
+ else if(st.strs){strs[inst]=st.strs==='all'?open().map((_,i)=>i):st.strs.filter(i=>i<open().length);maxF=st.fret;sharps=st.sharps}
+ clearTimeout(auto);q=null;phase='idle';asked=0;right=0;prev=null;
+ $('pathList').hidden=true;$('drill').hidden=true;$('drillRow').style.gridTemplateColumns='1fr';$('opts').hidden=true;$('names').hidden=true;say('');link();
+ dots=[];neck(frets(),{strings:st.strs||st.weak?strs[inst]:null});$('box').onclick=null;
+ head(st.label,HELP[drill]);
+ btn('b1','Start',()=>next());btn('b2',st.weak?'Back':'Back to the steps',()=>show());showScore();
+}
+
 // ---------- Train ----------
-let q=null,phase='idle',asked=0,right=0,prev=null,auto=null,prevL=null;
+let q=null,phase='idle',asked=0,right=0,prev=null,auto=null,prevL=null,prevIv=0;
 const HELP={
  name:'A dot lights up on the neck. Tap its name.',
  find:'I name a note. Tap every place it sits on the lit strings.',
@@ -197,14 +239,17 @@ const HELP={
  play:'I name a note and a string. Play it, and I listen through the mic. I check the pitch, but I can\'t hear which string you used.',
  thirds:'From the orange root, tap its third, then its fifth. Anywhere on the neck counts.',
  triads:'Build the chord with one note on each of the three lit strings, within a four-fret reach.',
- scales:'A scale or arpeggio position with three notes missing. Tap them in.',
+ scales:'A scale position with three notes missing. Tap them in.',
+ arps:'An arpeggio in one position, such as Cmaj7 or Am7, with notes missing. Tap them in.',
+ 'int-find':'From the orange root, tap the interval I name. Any string counts, as long as it\'s that exact note above the root.',
+ 'int-name':'Two notes light up and play. Name the gap from the orange root up to the other one. m is minor, M is major, P is perfect.',
  'cg-name':'A major chord shape lights up. Tap which CAGED shape it is, then which chord.',
  'cg-find':'I name a chord and a CAGED shape. Tap a root note of that shape where it sits on the neck.',
  'cg-next':'I show one shape. Tap a root note of the next shape up the neck. They always go C, A, G, E, D, then round again.',
  'cg-five':'Play one chord in all five shapes, from the lowest up. Play each shape on your guitar, then tap Got it. The clock runs until the fifth.'
 };
 const isCaged=()=>drill.startsWith('cg-');
-const frets=()=>drill==='scales'||isCaged()?17:['thirds','triads'].includes(drill)?12:maxF;
+const frets=()=>['scales','arps'].includes(drill)||isCaged()?17:['thirds','triads','int-find','int-name'].includes(drill)?12:maxF;
 // CAGED drills use the guitar's standard tuning
 function needGuitar(){
  if(!isCaged()||inst==='guitar')return false;
@@ -227,7 +272,7 @@ function next(){
  if(drill==='play'&&!micOn()){askMic();return}
  asked++;say('');link();$('names').hidden=true;phase='ask';
  btn('b1','Skip',()=>finish(false,'Skipped.'));btn('b2');
- $('box').onclick=null;MAKE[drill]();showScore();
+ $('box').onclick=null;$('names').classList.remove('iv');MAKE[drill]();showScore();
 }
 // ok=false always shows the answer
 function finish(ok,text,hold){
@@ -240,6 +285,15 @@ function finish(ok,text,hold){
 }
 function end(){
  phase='idle';$('names').hidden=true;$('box').onclick=null;link();
+ if(pathStep){
+  const st=pathStep,got=right;asked=0;right=0;
+  if(st.weak){head(`${got} of ${ROUND}`,got>=9?'Those are sticking. Check Progress to see what\'s left.':'Keep going. The ones you miss come back more often.');say('');
+   btn('b1','Go again',()=>next());btn('b2','See progress',()=>{tab='progress';store.set('fret.tab',tab);showSeg();show()});return}
+  const rec=store.get('fret.path',{}),mine=rec[inst]||(rec[inst]={});if(mine[st.id]==null||got>mine[st.id])mine[st.id]=got;store.set('fret.path',rec);
+  const list=F.pathFor(inst),nx=list[list.findIndex(x=>x.id===st.id)+1],passed=got>=F.PASS;
+  head(`${got} of ${ROUND}`,passed?(nx?`Step passed. Next up: ${nx.label}.`:'That\'s every step passed. Well done.'):`You need ${F.PASS} to pass this step. Go again when you're ready.`);say('');
+  btn('b1',passed&&nx?'Next step':'Go again',()=>passed&&nx?runStep(nx):next());btn('b2','Back to the steps',()=>show());return;
+ }
  head(`${right} of ${ROUND}`,right>=9?'You know these. Add a string, or try another drill.':right>=6?'Good work. Go again to lock them in.':'Try fewer strings or frets, then build up.');
  say('');asked=0;right=0;btn('b1','Go again',()=>next());btn('b2','See progress',()=>{tab='progress';store.set('fret.tab',tab);showSeg();show()});
 }
@@ -291,7 +345,7 @@ function five(){
  btn('b1','Got it',()=>{if(++i>=5){over(true);return}showShape();h()});btn('b2','Stop',()=>over(false));
 }
 function showScore(){
- const day=store.get('fret.scores',{})[F.dayKey()]||{},L={name:'Name',find:'Find',play:'Play',clock:'Clock',thirds:'Thirds',triads:'Triads',scales:'Scales','cg-name':'CAGED name','cg-find':'CAGED find','cg-next':'CAGED next','cg-five':'CAGED five'};
+ const day=store.get('fret.scores',{})[F.dayKey()]||{},L={name:'Name',find:'Find',play:'Play',clock:'Clock',thirds:'Thirds','int-find':'Intervals','int-name':'Interval names',triads:'Triads',scales:'Scales',arps:'Arpeggios','cg-name':'CAGED name','cg-find':'CAGED find','cg-next':'CAGED next','cg-five':'CAGED five'};
  const t=Object.entries(day).map(([k,v])=>`${L[k]} ${v[0]}/${v[1]}`).join(' · ');
  $('score').textContent=(asked?`Question ${asked} of ${ROUND}, ${right} right. `:'')+(t?'Today: '+t:'');
 }
@@ -302,7 +356,7 @@ const addDot=(p,cls,text)=>{dots=dots.filter(d=>!(d.s===p.s&&d.f===p.f));dots.pu
 
 const MAKE={
  name(){
-  const p=F.pickSpot(F.pool(inst,strs[inst],maxF,sharps),spots,inst,rnd,prev);prev=p;
+  const p=F.pickSpot(poolOverride||F.pool(inst,strs[inst],maxF,sharps),spots,inst,rnd,prev);prev=p;
   dots=[D(p,'ask','?')];neck(maxF,{label:`${sname(p.s)} string, fret ${p.f}`});N.reveal($('box'),p.f,p.f);
   head('What note is this?',p.f?`${cap(sname(p.s))} string, fret ${p.f}`:`Open ${sname(p.s)} string`);
   const pcs=N.NAMES.map((n,i)=>i).filter(i=>sharps||F.natural(i));
@@ -424,8 +478,48 @@ const MAKE={
    say(other?`That's the root of the ${other.letter} shape. The one straight after ${cur.letter} is ${nx.letter}.`:`That's ${N.pcName(t.m)}. Look for ${nm}.`,'bad');
   });
  },
- scales(){
-  const t=F.pick(N.SCALES.concat(N.ARPS),rnd),k=Math.floor(rnd()*12),pos=F.pick(N.positions(open(),k,t),rnd);
+ scales(){gaps(N.SCALES)},
+ arps(){gaps(N.ARPS)},
+
+ 'int-find'(){
+  const o=open(),top=o[o.length-1]+12;let iv,r,tries=0;
+  do{iv=1+Math.floor(rnd()*12);const s=Math.floor(rnd()*Math.max(1,o.length-1)),f=Math.floor(rnd()*10);r={s,f,m:o[s]+f};tries++}
+  while(r.m+iv>top||(iv===prevIv&&tries<20));
+  prevIv=iv;const want=r.m+iv,I=F.IVN[iv];let miss=0,found=false;dots=[D(r,'root')];
+  const draw=()=>neck(12,{taps:true,label:'Tap the note'});draw();N.reveal($('box'),Math.max(0,r.f-2),Math.min(12,r.f+5));
+  head(`Tap the ${I.name} above ${N.pcName(r.m)}`,`${iv} half step${iv>1?'s':''} up from the orange ${N.pcName(r.m)}, on any string.`);
+  const near=()=>F.pool(inst,o.map((_,x)=>x),12,true).filter(x=>x.m===want).sort((a,b)=>Math.abs(a.f-r.f)+Math.abs(a.s-r.s)-Math.abs(b.f-r.f)-Math.abs(b.s-r.s))[0];
+  q={tell:`The ${I.name} above ${N.pcName(r.m)} is ${N.pcName(want)}, in yellow.`,answer(){if(found)return;const x=near();if(x){addDot(x,'near');draw()}}};
+  onTap(t=>{
+   if(t.m===want){found=true;addDot(t,'good');draw();ensure();tone(r.m,ctx.currentTime+0.3,0.9);tone(want,ctx.currentTime+0.3,0.9);
+    if(miss)q.tell='';finish(!miss,(miss?'Got there. ':'Yes. ')+`${N.pcName(want)} is the ${I.name} above ${N.pcName(r.m)}.`,true);return}
+   miss++;addDot(t,'bad');draw();const d=t.m-r.m;
+   say(N.mod(d,12)===N.mod(iv,12)&&d!==iv?`That's ${N.pcName(want)}, but an octave ${d>iv?'higher':'lower'}. Find the one ${iv} half steps up.`:
+    d===0?'That\'s the same note as the root.':d>0&&d<=12?`That's ${N.pcName(t.m)}, the ${F.IVN[d].name}.`:`That's ${N.pcName(t.m)}, ${d<0?'below the root':'more than an octave up'}.`,'bad');
+  });
+ },
+ 'int-name'(){
+  const o=open();let iv,r,x=null,tries=0;
+  do{iv=1+Math.floor(rnd()*12);const s=Math.floor(rnd()*o.length),f=Math.floor(rnd()*9);r={s,f,m:o[s]+f};
+   // the other note sits within a four-fret reach, on the same string or one of the next two up
+   const c=F.pool(inst,o.map((_,k)=>k).filter(k=>k>=s&&k<=s+2),12,true).filter(p=>p.m===r.m+iv&&Math.abs(p.f-f)<=4);x=c.length?F.pick(c,rnd):null;tries++}
+  while(!x||(iv===prevIv&&tries<30));
+  prevIv=iv;
+  const show=cls=>{dots=[D(r,'root'),D(x,cls,cls==='ask'?'?':undefined)];neck(12,{label:'Two notes'})};
+  show('ask');N.reveal($('box'),Math.min(r.f,x.f),Math.max(r.f,x.f));
+  const hear=()=>{ensure();tone(r.m,ctx.currentTime+0.05,0.8);tone(x.m,ctx.currentTime+0.6,1)};hear();
+  head('What interval is this?',`From the orange ${N.pcName(r.m)} up to the other note.`);
+  $('names').innerHTML=F.IVN.slice(1).map((v,i)=>`<button data-iv="${i+1}" aria-label="${v.name}">${v.short}</button>`).join('');$('names').classList.add('iv');$('names').hidden=false;
+  btn('b2','Hear it',hear);
+  q={tell:`It's ${F.art(F.IVN[iv].name)}, ${N.pcName(r.m)} up to ${N.pcName(x.m)}.`,answer(){const b=$('names').querySelector(`[data-iv="${iv}"]`);if(b)b.classList.add('good');show('near')}};
+  $('names').onclick=e=>{const b=e.target.closest('button');if(!b||phase!=='ask')return;
+   if(+b.dataset.iv===iv){b.classList.add('good');show('good');finish(true,`Yes, ${F.art(F.IVN[iv].name)}.`)}
+   else{b.classList.add('bad');finish(false,`Not ${F.art(F.IVN[+b.dataset.iv].name)}.`)}};
+ }
+};
+function gaps(list){
+ {
+  const t=F.pick(list,rnd),k=Math.floor(rnd()*12),pos=F.pick(N.positions(open(),k,t),rnd);
   const free=pos.notes.filter(n=>N.mod(n.m-k,12)!==0),hide=[];while(hide.length<Math.min(3,free.length))hide.push(free.splice(Math.floor(rnd()*free.length),1)[0]);
   let miss=0,left=hide.length;dots=pos.notes.filter(n=>!hide.includes(n)).map(n=>D(n,N.mod(n.m-k,12)===0?'root':''));
   const draw=()=>neck(17,{taps:true,label:N.fullName(k,t)});draw();N.reveal($('box'),pos.lo,pos.hi);
@@ -441,7 +535,7 @@ const MAKE={
    if(!left){link('Open this in Scales',()=>openTool('scales','scales/',`${k}:${t.id}:${pos.n}:${inst}`));if(miss)q.tell='';finish(!miss,miss?`All filled, with ${miss} wrong ${miss===1?'tap':'taps'}.`:'All filled in.',true)}
   });
  }
-};
+}
 
 // ---------- sound ----------
 let ctx=null;

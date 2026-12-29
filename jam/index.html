@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Bag">
+<meta name="application-name" content="Gig Bag">
+<link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
+<meta name="theme-color" content="#07090c">
+<meta name="claude:search" content="Common chord progressions in any key for a gigging guitarist: I–IV–V, I–V–vi–IV, the '50s progression, ii–V–I, 12-bar blues, minor progressions and the Andalusian cadence, with the chords spelled out, the chords that belong to the key, a scale to solo with, and links to each chord's shapes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11151b;--line:#232a33;--ink:#eef1f4;--dim:#7d8794;--warm:#ff8a3d;--ok:#3ee07a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+button{cursor:pointer;touch-action:manipulation}
+select{font-size:16px;width:100%}
+button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700}
+button:focus-visible,select:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+main{max-width:760px;margin:0 auto;padding:4px 14px 28px}
+h1{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:8px 0 0}
+.pick{display:grid;grid-template-columns:6em 1fr 1fr;gap:8px;margin-top:10px}
+.label{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#list button{text-align:left;padding:8px 10px;line-height:1.2}
+#list b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+#list small{display:block;font-size:13px;color:var(--dim);margin-top:2px}
+#list [aria-pressed="true"] small{color:#140a02}
+#title{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:16px 0 2px}
+#about{color:var(--dim);font-size:15px}
+#bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 2px;min-height:68px;border-radius:14px}
+.bar b{font:700 26px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.bar small{font-size:13px;color:var(--dim);margin-top:4px}
+.bar.now{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok) inset}
+.bar.sel{border-color:var(--warm)}
+#inkey{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}
+#inkey::-webkit-scrollbar{display:none}
+#inkey button{flex:none;line-height:1.15;padding:4px 12px}
+#inkey b{display:block;font:700 19px/1 "Barlow Condensed",sans-serif}
+#inkey small{display:block;font-size:12px;color:var(--dim)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pri{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700}
+#solo{display:flex;flex-direction:column;gap:6px}
+#solo button{text-align:left}
+.note{color:var(--dim);font-size:14px;margin-top:16px}
+</style>
+</head>
+<body>
+<nav data-modebar data-mode="jam"></nav>
+<main>
+ <h1>Jam: chord progressions</h1>
+ <div class="pick">
+  <select id="key" aria-label="Key"></select>
+  <button id="maj">Major key</button><button id="min">Minor key</button>
+ </div>
+ <div class="label">Progression</div>
+ <div id="list" role="group" aria-label="Progressions"></div>
+ <div id="title"></div>
+ <div id="about"></div>
+ <div id="bars" role="group" aria-label="Chords, one a bar"></div>
+ <div class="row">
+  <button id="hear" class="pri">Hear the chords</button>
+  <button id="shapes">Shapes</button>
+ </div>
+ <div class="label" id="inkeyLabel">Chords in the key</div>
+ <div id="inkey" role="group" aria-label="Chords in the key"></div>
+ <div class="label">Solo with</div>
+ <div id="solo"></div>
+ <p class="note">Each box is one bar. Tap a chord to hear it, then Shapes to see how to play it in Chord Library. The numerals say where each chord sits in the key, so a progression works the same in every key: change the key at the top and the chords follow. Hear the chords plays them once, at the Metronome's tempo.</p>
+</main>
+<script src="../modes.js"></script>
+<script src="../scales/neck-core.js"></script>
+<script src="jam-core.js"></script>
+<script>
+{
+const N=window.NK,J=window.JM,GB=window.GigBag,$=id=>document.getElementById(id);
+const raw={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let key=raw.get('jam.key',7),mode=raw.get('jam.mode','major'),id=raw.get('jam.prog','1-5-6-4'),sel=0;
+if(!J.PROGS[mode])mode='major';if(!J.prog(mode,id))id=J.PROGS[mode][0].id;
+$('key').innerHTML=N.NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('key').onchange=()=>{key=+$('key').value;go()};
+$('maj').onclick=()=>setMode('major');$('min').onclick=()=>setMode('minor');
+function setMode(m){if(m===mode)return;
+ // keep the same kind of progression where both keys have it, and move to the relative key so the chords stay close
+ mode=m;key=N.mod(key+(m==='minor'?9:3),12);if(!J.prog(mode,id))id=J.PROGS[mode][0].id;sel=0;go()}
+function openTool(hash,path,arg){
+ stop();
+ if(GB.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen(hash,arg);
+ else location.href=GB.root+path+'#'+encodeURIComponent(arg);
+}
+let chords=[];
+function go(){
+ stop();
+ const p=J.prog(mode,id),K=N.pcName(key)+(mode==='minor'?' minor':' major');
+ chords=J.spell(key,mode,p);if(sel>=chords.length)sel=0;
+ ['key','mode','prog'].forEach(k=>raw.set('jam.'+k,{key,mode,prog:id}[k]));
+ $('key').value=key;$('maj').setAttribute('aria-pressed',String(mode==='major'));$('min').setAttribute('aria-pressed',String(mode==='minor'));
+ $('list').innerHTML=J.PROGS[mode].map(x=>`<button data-id="${x.id}" aria-pressed="${x.id===id}"><b>${x.name}</b><small>${[...new Set(J.spell(key,mode,x).map(c=>c.name))].join(' ')}</small></button>`).join('');
+ $('title').textContent=`${p.name} in ${K}`;$('about').textContent=p.about;
+ $('bars').innerHTML=chords.map((c,i)=>`<button class="bar${i===sel?' sel':''}" data-i="${i}" aria-label="Bar ${i+1}: ${c.name}"><b>${c.name}</b><small>${c.numeral}</small></button>`).join('');
+ $('shapes').textContent=`${chords[sel].name} shapes`;
+ $('inkeyLabel').textContent=`Chords in ${K}`;
+ $('inkey').innerHTML=J.IN_KEY[mode].map(n=>{const c=J.chord(key,mode,n);return `<button data-n="${n}"><b>${c.name}</b><small>${n}</small></button>`}).join('');
+ $('solo').innerHTML=p.solo.map(t=>{const s=N.byId(t);return `<button data-t="${t}">${N.fullName(key,s)}</button>`}).join('');
+ if(location.hash!=='#'+hashOf())history.replaceState(null,'','#'+hashOf());
+}
+const hashOf=()=>`${key}:${mode}:${id}`;
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;id=b.dataset.id;sel=0;go()};
+$('bars').onclick=e=>{const b=e.target.closest('.bar');if(!b)return;sel=+b.dataset.i;
+ document.querySelectorAll('.bar').forEach((x,i)=>x.classList.toggle('sel',i===sel));$('shapes').textContent=`${chords[sel].name} shapes`;
+ ensure();strum(chords[sel],ctx.currentTime+0.02,1.6)};
+$('inkey').onclick=e=>{const b=e.target.closest('button');if(!b)return;ensure();strum(J.chord(key,mode,b.dataset.n),ctx.currentTime+0.02,1.6)};
+$('shapes').onclick=()=>openTool('shapes','shapes/',chords[sel].lib);
+$('solo').onclick=e=>{const b=e.target.closest('button');if(!b)return;openTool('scales','scales/',`${key}:${b.dataset.t}:1:guitar`)};
+
+// ---------- sound ----------
+let ctx=null,out=null,timers=[],playing=false;
+const ref=raw.get('tuner.ref',440);
+function ensure(){
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}
+ if(ctx.state!=='running')ctx.resume().catch(()=>{});
+ if(!out){out=ctx.createGain();out.connect(ctx.destination)}
+}
+function tone(m,t,dur,vol){
+ const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+ o.type='triangle';o.frequency.value=ref*Math.pow(2,(m-69)/12);lp.type='lowpass';lp.frequency.value=2400;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(lp);lp.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.05);
+}
+// a bass note, then the chord from the G below middle C upwards, strummed down
+function strum(c,t,dur){
+ tone(40+N.mod(c.root-4,12),t,dur,0.3);
+ const notes=c.pcs.map(pc=>55+N.mod(pc-7,12)).sort((a,b)=>a-b);
+ notes.forEach((m,i)=>tone(m,t+0.02+i*0.025,dur,0.16));
+}
+function stop(){
+ if(!playing)return;playing=false;timers.forEach(clearTimeout);timers=[];
+ try{out&&out.disconnect()}catch(e){}out=null;
+ document.querySelectorAll('.bar').forEach(x=>x.classList.remove('now'));$('hear').textContent='Hear the chords';
+}
+$('hear').onclick=()=>{
+ if(playing){stop();return}
+ ensure();playing=true;$('hear').textContent='Stop';
+ const bpm=raw.get('metronome.bpm',100),bpb=raw.get('metronome.bpb',4),bar=60/bpm*bpb,t0=ctx.currentTime+0.1;
+ chords.forEach((c,i)=>{
+  strum(c,t0+i*bar,Math.min(bar,2.4));
+  timers.push(setTimeout(()=>{document.querySelectorAll('.bar').forEach((x,j)=>x.classList.toggle('now',j===i))},(0.1+i*bar)*1000));
+ });
+ timers.push(setTimeout(stop,(0.1+chords.length*bar)*1000));
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+
+// #7:major:1-5-6-4 opens G major, I–V–vi–IV
+function fromHash(){
+ const m=decodeURIComponent(location.hash.slice(1)).match(/^(\d+):(major|minor):([\w-]+)$/);
+ if(!m||+m[1]>11||!J.prog(m[2],m[3]))return false;
+ key=+m[1];mode=m[2];id=m[3];sel=0;go();return true;
+}
+addEventListener('hashchange',fromHash);
+if(!fromHash())go();
+}
+</script>
+</body>
+</html>
