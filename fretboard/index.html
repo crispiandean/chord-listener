@@ -597,7 +597,10 @@ function listen(now){
 requestAnimationFrame(listen);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx)ctx.resume().catch(()=>{})});
 
-showSeg();show();
+// #path, #progress, #train or #explore opens that tab (the Gig Bag practice routine uses #path)
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));if(!['explore','train','path','progress'].includes(h))return false;tab=h;store.set('fret.tab',tab);showSeg();show();return true}
+addEventListener('hashchange',fromHash);
+if(!fromHash()){showSeg();show();}
 }
 </script>
 </body>

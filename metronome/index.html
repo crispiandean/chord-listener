@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
 <meta name="theme-color" content="#07090c">
 <title>Gig Bag · Metronome</title>
-<meta name="claude:search" content="A simple dark metronome for a gigging musician: set the tempo with buttons, a slider or tap tempo, choose beats per bar with an accented first beat, and start or stop with one big button.">
+<meta name="claude:search" content="A dark metronome for a gigging musician, with a speed builder that steps the tempo up after each clean run and a timing check that listens and says whether you rush or drag: set the tempo with buttons, a slider or tap tempo, choose beats per bar with an accented first beat, and start or stop with one big button.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -42,13 +42,37 @@ select{font-size:16px;background:var(--panel);border:1px solid var(--line);borde
 #tap{font-weight:600}
 #accent[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
 .small{color:var(--dim);font-size:14px;text-align:center}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:0 4px;font-weight:600;min-height:44px}
+.tabs button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02}
+[hidden]{display:none!important}
+input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:48px;padding:0 12px;width:100%;font-size:16px}
+#spNow{font:700 clamp(80px,26vw,130px)/.9 "Barlow Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums;margin-top:6px}
+#spBar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}#spBar i{display:block;height:100%;width:0;background:var(--warm)}
+.range{display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps label{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--dim);font-size:13px}
+.steps span{display:flex;align-items:center;gap:4px}.steps button{min-height:40px;width:38px;padding:0;font-size:20px}
+.steps output{min-width:34px;text-align:center;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.go2{background:var(--warm);border-color:var(--warm);color:#140a02;font-weight:700;font-size:22px;min-height:64px;border-radius:999px}
+.go2[aria-pressed="true"]{background:var(--panel);color:var(--ink)}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+.ok{border-color:#3ee07a;color:#3ee07a;font-weight:700}.ok.hint{background:#3ee07a;color:#07090c}
+#spAgain.hint{background:var(--warm);border-color:var(--warm);color:#140a02}
+.tog[aria-pressed="true"]{border-color:var(--warm);color:var(--warm)}
+.link{background:none;border:none;color:var(--dim);text-decoration:underline;min-height:36px}
+.small3 #tBpm{font:700 40px/1 "Barlow Condensed",sans-serif;min-width:120px;text-align:center}
+#tVerdict{font:700 40px/1.05 "Barlow Condensed",sans-serif;text-align:center;min-height:42px;margin-top:6px}
+#tChart svg{display:block;width:100%;height:auto}
+section{display:flex;flex-direction:column;gap:14px}
 </style>
 </head>
 <body>
 <nav data-modebar data-mode="metronome"></nav>
 <main>
  <h1>Metronome</h1>
+ <div class="tabs" role="group" aria-label="Section"><button data-tab="click">Click</button><button data-tab="speed">Speed builder</button><button data-tab="timing">Timing check</button></div>
  <div id="dots" aria-hidden="true"></div>
+ <section id="pClick">
  <div class="tempo">
   <button id="down" aria-label="Slower">−</button>
   <div id="bpm" aria-live="polite">100</div>
@@ -66,8 +90,37 @@ select{font-size:16px;background:var(--panel);border:1px solid var(--line);borde
  <button id="accent" aria-pressed="true">Accent the first beat</button>
  <button id="go" aria-pressed="false">Start</button>
  <div class="small" id="msg">Tap the tempo on the Tap button, or set it with − and +.</div>
+ </section>
+ <section id="pSpeed" hidden>
+  <input id="exName" list="exList" aria-label="What you're practising" placeholder="What you're practising, like a riff or scale">
+  <datalist id="exList"></datalist>
+  <div id="spNow" aria-live="polite">60</div>
+  <div class="unit">beats per minute</div>
+  <div id="spBar"><i id="spFill"></i></div>
+  <div class="range"><span id="spFrom"></span><span id="spTop"></span><span id="spTo"></span></div>
+  <div class="steps">
+   <label>Start<span><button data-st="from" data-d="-5" aria-label="Start slower">−</button><output id="oFrom"></output><button data-st="from" data-d="5" aria-label="Start faster">+</button></span></label>
+   <label>Goal<span><button data-st="to" data-d="-5" aria-label="Goal slower">−</button><output id="oTo"></output><button data-st="to" data-d="5" aria-label="Goal faster">+</button></span></label>
+   <label>Step<span><button data-st="step" data-d="-1" aria-label="Smaller step">−</button><output id="oStep"></output><button data-st="step" data-d="1" aria-label="Bigger step">+</button></span></label>
+  </div>
+  <button id="spGo" class="go2">Start</button>
+  <div class="row2"><button id="spClean" class="ok">Clean, go faster</button><button id="spAgain">Again</button></div>
+  <button id="spCheck" class="tog" aria-pressed="false">Check my timing with the mic</button>
+  <div class="small" id="spMsg"></div>
+  <button id="spReset" class="link">Start this one from the beginning</button>
+ </section>
+ <section id="pTiming" hidden>
+  <div class="tempo small3"><button id="tDown" aria-label="Slower">−</button><output id="tBpm"></output><button id="tUp" aria-label="Faster">+</button></div>
+  <div class="row2"><select id="tBars" aria-label="How many bars"><option value="4">4 bars</option><option value="8">8 bars</option></select><button id="tHp" class="tog" aria-pressed="false">I'm wearing headphones</button></div>
+  <button id="tGo" class="go2">Start</button>
+  <div id="tVerdict" aria-live="polite"></div>
+  <div id="tDetail" class="small"></div>
+  <div id="tChart"></div>
+  <div class="small" id="tNote"></div>
+ </section>
 </main>
 <script src="../modes.js"></script>
+<script src="timing-core.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -135,6 +188,139 @@ function stop(){
 $('go').onclick=()=>running?stop():start();
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();running?stop():start()}});
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&running){try{await ctx.resume();wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+
+// ---------- tabs ----------
+let tab=store.get('tab','click');
+function setTab(t){
+ if(!['click','speed','timing'].includes(t))t='click';
+ if(t!==tab){stop();tStop()}
+ tab=t;store.set('tab',t);
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+ $('pClick').hidden=t!=='click';$('pSpeed').hidden=t!=='speed';$('pTiming').hidden=t!=='timing';
+ if(t==='speed')spDraw();if(t==='timing')tDraw();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+// ---------- speed builder ----------
+// one record per exercise: start, goal, step, where you are now and your top clean tempo
+const exAll=()=>store.get('speed',{});
+let exName=store.get('speedName','My riff');
+const exGet=()=>Object.assign({from:60,to:100,step:4,now:60,top:0},exAll()[exName]||{});
+function exSet(o){const a=exAll();a[exName]=o;store.set('speed',a);store.set('speedName',exName)}
+function spDraw(msg){
+ const e=exGet();$('exName').value=exName;
+ $('exList').innerHTML=Object.keys(exAll()).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
+ $('spNow').textContent=e.now;$('oFrom').textContent=e.from;$('oTo').textContent=e.to;$('oStep').textContent=e.step;
+ $('spFrom').textContent=e.from+' start';$('spTo').textContent='goal '+e.to;$('spTop').textContent=e.top?`top clean ${e.top}`:'';
+ $('spFill').style.width=Math.max(0,Math.min(100,(e.now-e.from)/Math.max(1,e.to-e.from)*100))+'%';
+ $('spGo').textContent=running||tRun?'Stop':'Start';$('spGo').setAttribute('aria-pressed',String(running||!!tRun));
+ $('spClean').classList.remove('hint');$('spAgain').classList.remove('hint');
+ $('spCheck').setAttribute('aria-pressed',String(store.get('speedCheck',false)));
+ if(msg!==undefined)$('spMsg').textContent=msg;
+ else if(!$('spMsg').textContent)$('spMsg').textContent=e.now>=e.to&&e.top>=e.to?`You've reached your goal of ${e.to}. Set a new goal, or start another exercise.`:'Play it through at this tempo. If it was clean, tap Clean and the tempo goes up a step. If not, tap Again.';
+}
+$('exName').onchange=()=>{stop();tStop();exName=$('exName').value.trim()||'My riff';exSet(exGet());$('spMsg').textContent='';spDraw()};
+document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
+ const e=exGet(),k=b.dataset.st,d=+b.dataset.d;
+ if(k==='step')e.step=Math.max(1,Math.min(10,e.step+d));
+ else{e[k]=Math.max(30,Math.min(240,e[k]+d));if(e.to<e.from+5){if(k==='to')e.from=Math.max(30,e.to-5);else e.to=e.from+5}
+  if(k==='from'&&!e.top)e.now=e.from;e.now=Math.max(e.from,Math.min(e.to,e.now))}
+ exSet(e);spDraw();
+});
+function spPlayAt(v){setBpm(v);if(!running)start().then(()=>spDraw())}
+$('spGo').onclick=()=>{
+ if(running||tRun){stop();tStop();spDraw();return}
+ const e=exGet();
+ if(store.get('speedCheck',false)){setBpm(e.now);timingRun(4,true,r=>{
+  const ok=TM.clean(r);spDraw(`${TM.verdict(r)}, ${r.hits?`steady to about ${r.spread} ms. `:''}${ok?'That sounded clean, so I\u2019d go up a step.':'I\u2019d stay at this tempo and go again.'}`);
+  $(ok?'spClean':'spAgain').classList.add('hint')});spDraw();return}
+ spPlayAt(e.now);spDraw();
+};
+$('spClean').onclick=()=>{
+ const e=exGet();e.top=Math.max(e.top,e.now);
+ if(e.now>=e.to){exSet(e);stop();spDraw(`Goal reached: ${e.to} BPM, clean. Set a new goal when you're ready.`);return}
+ e.now=Math.min(e.to,e.now+e.step);exSet(e);spDraw(`Up to ${e.now}. Top clean so far: ${e.top}.`);if(running)setBpm(e.now);
+};
+$('spAgain').onclick=()=>{const e=exGet();spDraw(`Again at ${e.now}. Slow and clean beats fast and messy.`);if(!running&&!store.get('speedCheck',false))spPlayAt(e.now)};
+$('spCheck').onclick=()=>{store.set('speedCheck',!store.get('speedCheck',false));spDraw(store.get('speedCheck',false)?'With the timing check on, Start counts you in for a bar, listens for 4 bars, then says whether it was clean. Headphones help.':'')};
+let resetSure=false;
+$('spReset').onclick=()=>{if(!resetSure){resetSure=true;$('spReset').textContent='Tap again to start from the beginning';setTimeout(()=>{resetSure=false;$('spReset').textContent='Start this one from the beginning'},3000);return}
+ resetSure=false;$('spReset').textContent='Start this one from the beginning';const e=exGet();e.now=e.from;e.top=0;exSet(e);stop();spDraw('Back to the start tempo.')};
+
+// ---------- timing check ----------
+const PM=window.GigBag.parentMic;
+let mctx=null,msr=48000,rec=null,recIn=null,micStream=null,builtFor=null,tRun=null;
+const caps=[];
+function capture(a,len){const c={a,b:a+len,out:new Float32Array(len)};c.p=new Promise(r=>c.res=r);c.cancel=()=>{const i=caps.indexOf(c);if(i>=0)caps.splice(i,1);c.res(null)};caps.push(c);return c}
+function onChunk(f,d){const e=f+d.length;for(let i=caps.length-1;i>=0;i--){const c=caps[i],s=Math.max(f,c.a),t=Math.min(e,c.b);if(t>s)c.out.set(d.subarray(s-f,t-f),s-c.a);if(e>=c.b){caps.splice(i,1);c.res(c.out)}}}
+// called from a tap: wakes the audio first, as phones need
+async function micAudio(){
+ if(PM){try{PM.wake()}catch(e){}const st=await PM.get();await PM.wake();const c=PM.context();if(c!==mctx){mctx=c;builtFor=null;recIn=null}if(st!==micStream){if(recIn){try{PM.drop(recIn)}catch(e){}}recIn=null;micStream=st}}
+ else{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC()}mctx=ctx;const p=ctx.resume();
+  if(!micStream||!micStream.getAudioTracks().some(t=>t.readyState==='live')){micStream=(await window.GigBag.getStream()).stream;recIn=null}await p}
+ msr=mctx.sampleRate;
+ if(builtFor!==mctx){
+  const sink=mctx.createGain();sink.gain.value=0;sink.connect(mctx.destination);const W=PM?window.parent:window;
+  try{if(!mctx.audioWorklet||!W.AudioWorkletNode)throw 0;if(!mctx.__gbLooperMod)mctx.__gbLooperMod=mctx.audioWorklet.addModule(new URL('../looper/rec-worklet.js',location.href).href);await mctx.__gbLooperMod;
+   rec=new W.AudioWorkletNode(mctx,'gb-looper-rec',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});rec.port.onmessage=e=>onChunk(e.data.f,e.data.d)}
+  catch(e){mctx.__gbLooperMod=null;const bs=2048;rec=mctx.createScriptProcessor(bs,1,1);rec.onaudioprocess=ev=>onChunk(Math.round(ev.playbackTime*msr)-bs,new Float32Array(ev.inputBuffer.getChannelData(0)))}
+  rec.connect(sink);builtFor=mctx;recIn=null;
+ }
+ if(!recIn){recIn=PM?PM.analyser(2048):mctx.createMediaStreamSource(micStream);if(!recIn)throw new Error('nomic');recIn.connect(rec)}
+}
+function latMs(){const l=JSON.parse(localStorage.getItem('looper.latency')||'null');return l==null?{ms:Math.round(((mctx.baseLatency||0)+(mctx.outputLatency||0))*1000)+15,lined:false}:{ms:l,lined:true}}
+function mClick(c,t,strong){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=strong?1760:1100;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(strong?0.7:0.45,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.06)}
+// a bar of count-in, then `bars` bars where you play on each beat; the click stays on with headphones, otherwise only the lights keep time
+async function timingRun(bars,hp,done){
+ stop();
+ try{await micAudio()}catch(e){tMsg(e&&e.name==='NotAllowedError'?'The mic is blocked. Allow the microphone for this site, then try again.':'I couldn\u2019t start the mic. Check no other app is using it.');return}
+ const beat=60/bpm,beatF=Math.round(beat*msr),t0=Math.round((mctx.currentTime+0.3)*msr),n=bars*bpb,beats=[];
+ for(let i=0;i<bpb+n;i++){const tf=t0+i*beatF,t=tf/msr;if(i<bpb||hp||store.get('tClick',false))mClick(mctx,t,i%bpb===0);if(i>=bpb)beats.push(tf);
+  const ms=(t-mctx.currentTime)*1000;tRun=tRun||{timers:[]};tRun.timers.push(setTimeout(()=>{[...$('dots').children].forEach((d,j)=>d.classList.toggle('on',j===i%bpb))},Math.max(0,ms)))}
+ const L=latMs(),latF=Math.round(L.ms/1000*msr),a=beats[0]-Math.round(beatF*0.5),len=beats[n-1]-a+Math.round(beatF*0.5)+latF+Math.round(0.1*msr);
+ const c=capture(a,len);tRun.cap=c;drawRunning();
+ const data=await c.p;const was=tRun;tRun=null;if(was)was.timers.forEach(clearTimeout);[...$('dots').children].forEach(d=>d.classList.remove('on'));
+ if(!data){drawRunning();return}
+ const r=TM.score(TM.onsets(data,msr).map(o=>o+a),beats,latF,beatF,msr);r.lat=L;drawRunning();done(r);
+}
+function tStop(){if(!tRun)return;tRun.timers.forEach(clearTimeout);if(tRun.cap)tRun.cap.cancel();tRun=null;[...$('dots').children].forEach(d=>d.classList.remove('on'))}
+function drawRunning(){$('tGo').textContent=tRun?'Stop':'Start';$('tGo').setAttribute('aria-pressed',String(!!tRun));if(tab==='speed')spDraw()}
+function tMsg(t){$('tDetail').textContent=t;$('spMsg').textContent=t}
+function tDraw(){
+ $('tBpm').textContent=bpm+' BPM';$('tBars').value=String(store.get('tBars',4));$('tHp').setAttribute('aria-pressed',String(store.get('tHp',false)));
+ const L=mctx?latMs():null,lined=localStorage.getItem('looper.latency')!=null;
+ $('tNote').textContent=(store.get('tHp',false)?'You get one bar of clicks, then play a single note or a muted strum on every beat while the click keeps going.':'Without headphones the mic would hear the click too, so you get one bar of clicks, then the dots keep time and you play a note on every beat.')+
+  (lined?` The phone's delay is taken off, as measured by the Looper's line-up test.`:' For a truer reading, run the line-up test in the Looper once, so the phone\u2019s own delay is taken off.');
+}
+function tChart(r){
+ const W=320,H=90,mid=H/2,sc=40/100,n=r.of;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Each beat, early above the line and late below"><line x1="0" y1="${mid}" x2="${W}" y2="${mid}" stroke="#3a434e" stroke-width="1.5"/>`+
+  `<text x="4" y="12" fill="#7d8794" font-size="11" font-family="Inter">early</text><text x="4" y="${H-4}" fill="#7d8794" font-size="11" font-family="Inter">late</text>`;
+ r.offs.forEach(o=>{const x=20+(o.beat+0.5)*(W-24)/n,y=mid+Math.max(-42,Math.min(42,o.ms*sc));s+=`<circle cx="${x}" cy="${y}" r="4.5" fill="${Math.abs(o.ms)<=15?'#3ee07a':'#ff8a3d'}"/>`});
+ return s+'</svg>';
+}
+$('tGo').onclick=()=>{
+ if(tRun){tStop();drawRunning();return}
+ $('tVerdict').textContent='';$('tDetail').textContent='Listen for the count-in, then play on every beat.';$('tChart').innerHTML='';
+ timingRun(+store.get('tBars',4),store.get('tHp',false),r=>{
+  $('tVerdict').textContent=TM.verdict(r);
+  $('tDetail').textContent=r.hits?`I heard ${r.hits} of ${r.of} beats. Steady to about ${r.spread} ms either way.${TM.clean(r)?' That\u2019s tight.':r.spread>30?' Aim to land each note the same distance from the click.':''} Delay taken off: ${r.lat.ms} ms${r.lat.lined?'':' (a guess)'}.`:'Play a little louder, close to the phone, on every beat.';
+  $('tChart').innerHTML=r.hits?tChart(r):'';tDraw();
+ });
+};
+$('tDown').onclick=()=>{setBpm(bpm-2);tDraw()};$('tUp').onclick=()=>{setBpm(bpm+2);tDraw()};
+$('tBars').onchange=()=>store.set('tBars',+$('tBars').value);
+$('tHp').onclick=()=>{store.set('tHp',!store.get('tHp',false));tDraw()};
+
+// #speed, #timing, or #speed:A minor pentatonic (Scales opens this)
+function fromHash(){
+ const h=decodeURIComponent(location.hash.slice(1)),m=h.match(/^(click|speed|timing)(?::(.+))?$/);if(!m)return false;
+ if(m[1]==='speed'&&m[2]){stop();exName=m[2].slice(0,60);exSet(exGet());$('spMsg').textContent=''}
+ setTab(m[1]);return true;
+}
+addEventListener('hashchange',fromHash);
+if(!fromHash())setTab(tab);
 }
 </script>
 </body>

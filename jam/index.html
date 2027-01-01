@@ -9,7 +9,7 @@
 <meta name="application-name" content="Gig Bag">
 <link rel="apple-touch-icon" href="../gigbag/apple-touch-icon.png">
 <meta name="theme-color" content="#07090c">
-<meta name="claude:search" content="Common chord progressions in any key for a gigging guitarist: I–IV–V, I–V–vi–IV, the '50s progression, ii–V–I, 12-bar blues, minor progressions and the Andalusian cadence, with the chords spelled out, the chords that belong to the key, a scale to solo with, and links to each chord's shapes.">
+<meta name="claude:search" content="Jam: strumming patterns shown as down and up arrows that light up in time, a one-minute chord change trainer with best scores, and common chord progressions in any key for a gigging guitarist: I–IV–V, I–V–vi–IV, the '50s progression, ii–V–I, 12-bar blues, minor progressions and the Andalusian cadence, with the chords spelled out, the chords that belong to the key, a scale to solo with, and links to each chord's shapes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -49,16 +49,49 @@ h1{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:8px
 #solo{display:flex;flex-direction:column;gap:6px}
 #solo button{text-align:left}
 .note{color:var(--dim);font-size:14px;margin-top:16px}
+.tabs{display:flex;gap:6px;margin-top:8px}.tabs button{flex:1;padding:0 4px;font-weight:600}
+[hidden]{display:none!important}
+.sub{color:var(--dim);font-size:15px;margin-top:6px}
+#pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#pats button{text-align:left;padding:8px 10px;line-height:1.2}
+#pats b{display:block;font:700 19px/1.1 "Barlow Condensed",sans-serif}
+#pats small{display:block;font-size:13px;color:var(--dim);margin-top:2px;letter-spacing:.08em}
+#pats [aria-pressed="true"] small{color:#140a02}
+#strumHead{display:flex;align-items:baseline;gap:14px;margin-top:14px}
+#nowChord{font:700 56px/1 "Barlow Condensed",sans-serif}
+#nextChord{font-size:16px;color:var(--dim)}
+#slots{display:grid;gap:4px;margin-top:10px}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 0;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-height:76px}
+.slot .a{font:700 30px/1 Inter,sans-serif}
+.slot .c{font-size:13px;color:var(--dim)}
+.slot.beat{border-color:#3a434e}
+.slot.on{background:var(--warm);border-color:var(--warm);color:#140a02}.slot.on .c{color:#140a02}
+.slot.miss .a{color:var(--line)}
+.tempo{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.tempo button{width:56px;padding:0;font-size:22px}
+.tempo output{min-width:90px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#pairs,#fromProg{display:flex;flex-wrap:wrap;gap:6px}
+#pairs button,#fromProg button{min-height:40px;padding:0 12px;font-weight:600}
+#fromProg button.a{border-color:var(--warm);color:var(--warm)}
+#duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ch{border:2px solid var(--line);border-radius:16px;padding:8px 6px 2px;text-align:center}
+.ch b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.ch svg{width:100%;max-width:160px;height:auto}
+.ch.on{border-color:var(--ok)}
+#chTimer{text-align:center;font:700 44px/1.1 "Barlow Condensed",sans-serif;margin-top:8px;min-height:50px}
+.big{width:100%;min-height:76px;font-size:24px;border-radius:999px}
 </style>
 </head>
 <body>
 <nav data-modebar data-mode="jam"></nav>
 <main>
- <h1>Jam: chord progressions</h1>
- <div class="pick">
+ <h1>Jam</h1>
+ <div class="tabs" role="group" aria-label="Section"><button data-tab="prog">Progressions</button><button data-tab="strum">Strum</button><button data-tab="changes">Chord changes</button></div>
+ <div class="pick" id="keyRow">
   <select id="key" aria-label="Key"></select>
   <button id="maj">Major key</button><button id="min">Minor key</button>
  </div>
+ <section id="pProg">
  <div class="label">Progression</div>
  <div id="list" role="group" aria-label="Progressions"></div>
  <div id="title"></div>
@@ -73,15 +106,39 @@ h1{font:700 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:8px
  <div class="label">Solo with</div>
  <div id="solo"></div>
  <p class="note">Each box is one bar. Tap a chord to hear it, then Shapes to see how to play it in Chord Library. The numerals say where each chord sits in the key, so a progression works the same in every key: change the key at the top and the chords follow. Hear the chords plays them once, at the Metronome's tempo.</p>
+ </section>
+ <section id="pStrum" hidden>
+  <div class="label">Pattern</div>
+  <div id="pats" role="group" aria-label="Strumming patterns"></div>
+  <div id="patAbout" class="sub"></div>
+  <div id="strumHead"><div id="nowChord"></div><div id="nextChord"></div></div>
+  <div id="slots" aria-hidden="true"></div>
+  <div class="row"><button id="strumGo" class="pri">Start</button><button id="strumHear">Hear one bar</button></div>
+  <div class="tempo"><button id="sDown" aria-label="Slower">−</button><output id="sBpm"></output><button id="sUp" aria-label="Faster">+</button></div>
+  <p class="note" id="strumNote"></p>
+ </section>
+ <section id="pChanges" hidden>
+  <div class="label">Two chords</div>
+  <div id="pairs" role="group" aria-label="Chord pairs"></div>
+  <div class="label" id="fromProgLabel">From your progression</div>
+  <div id="fromProg" role="group" aria-label="Chords from your progression"></div>
+  <div id="duo"><div class="ch" id="chA"></div><div class="ch" id="chB"></div></div>
+  <div id="chTimer" aria-live="polite"></div>
+  <button id="changed" class="pri big">Start the minute</button>
+  <div id="chBest" class="sub"></div>
+  <p class="note">Strum the first chord, then change to the second and back, as many times as you can in one minute. Tap the big button each time you land a change. Slow, clean changes beat fast, messy ones, and your best for each pair is kept on this device.</p>
+ </section>
 </main>
 <script src="../modes.js"></script>
 <script src="../scales/neck-core.js"></script>
 <script src="jam-core.js"></script>
+<script src="../shapes/shapes-core.js"></script>
 <script>
 {
 const N=window.NK,J=window.JM,GB=window.GigBag,$=id=>document.getElementById(id);
 const raw={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let key=raw.get('jam.key',7),mode=raw.get('jam.mode','major'),id=raw.get('jam.prog','1-5-6-4'),sel=0;
+let key=raw.get('jam.key',7),mode=raw.get('jam.mode','major'),id=raw.get('jam.prog','1-5-6-4'),sel=0,tab=raw.get('jam.tab','prog');
+const SC=window.SC;
 if(!J.PROGS[mode])mode='major';if(!J.prog(mode,id))id=J.PROGS[mode][0].id;
 $('key').innerHTML=N.NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
 $('key').onchange=()=>{key=+$('key').value;go()};
@@ -108,7 +165,8 @@ function go(){
  $('inkeyLabel').textContent=`Chords in ${K}`;
  $('inkey').innerHTML=J.IN_KEY[mode].map(n=>{const c=J.chord(key,mode,n);return `<button data-n="${n}"><b>${c.name}</b><small>${n}</small></button>`}).join('');
  $('solo').innerHTML=p.solo.map(t=>{const s=N.byId(t);return `<button data-t="${t}">${N.fullName(key,s)}</button>`}).join('');
- if(location.hash!=='#'+hashOf())history.replaceState(null,'','#'+hashOf());
+ if(tab==='prog'&&location.hash!=='#'+hashOf())history.replaceState(null,'','#'+hashOf());
+ strumDraw();changesDraw();
 }
 const hashOf=()=>`${key}:${mode}:${id}`;
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;id=b.dataset.id;sel=0;go()};
@@ -140,6 +198,7 @@ function strum(c,t,dur){
  notes.forEach((m,i)=>tone(m,t+0.02+i*0.025,dur,0.16));
 }
 function stop(){
+ strumStop();
  if(!playing)return;playing=false;timers.forEach(clearTimeout);timers=[];
  try{out&&out.disconnect()}catch(e){}out=null;
  document.querySelectorAll('.bar').forEach(x=>x.classList.remove('now'));$('hear').textContent='Hear the chords';
@@ -154,16 +213,157 @@ $('hear').onclick=()=>{
  });
  timers.push(setTimeout(stop,(0.1+chords.length*bar)*1000));
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();strumStop();chStop()}});
+
+// ---------- tabs ----------
+function setTab(t){
+ if(!['prog','strum','changes'].includes(t))t='prog';
+ if(t!==tab){stop();chStop()}
+ tab=t;raw.set('jam.tab',t);
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+ $('pProg').hidden=t!=='prog';$('pStrum').hidden=t!=='strum';$('pChanges').hidden=t!=='changes';$('keyRow').hidden=t==='changes';
+ const h=t==='prog'?'#'+hashOf():'#'+t;if(location.hash!==h)history.replaceState(null,'',h);
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+// ---------- strumming patterns ----------
+let pat=J.PATTERNS.find(p=>p.id===raw.get('jam.pattern','faithful'))||J.PATTERNS[0];
+let sOn=false,sTimer=null,sNext=0,sStep=0,sLights=[],sBar=0;
+const bpmOf=()=>raw.get('metronome.bpm',100);
+function setBpm(v){v=Math.max(40,Math.min(200,Math.round(v)));raw.set('metronome.bpm',v);$('sBpm').textContent=v+' BPM'}
+$('sDown').onclick=()=>setBpm(bpmOf()-2);$('sUp').onclick=()=>setBpm(bpmOf()+2);
+addEventListener('storage',e=>{if(e.key==='metronome.bpm')$('sBpm').textContent=bpmOf()+' BPM'});
+const ARROW={D:'↓',U:'↑',B:'•','':'·'};
+function strumDraw(){
+ $('pats').innerHTML=J.PATTERNS.map(p=>`<button data-p="${p.id}" aria-pressed="${p.id===pat.id}"><b>${p.name}</b><small>${p.slots.map(x=>x||'–').join(' ')} · ${p.meter}</small></button>`).join('');
+ $('patAbout').textContent=pat.about;
+ $('slots').style.gridTemplateColumns=`repeat(${pat.slots.length},minmax(0,1fr))`;
+ const cn=J.counts(pat);
+ $('slots').innerHTML=pat.slots.map((x,i)=>`<div class="slot${i%pat.per===0?' beat':''}${x?'':' miss'}" data-i="${i}"><span class="a">${ARROW[x]}</span><span class="c">${cn[i]}</span></div>`).join('');
+ const c=chords[sOn?sBar%chords.length:0],n=chords[((sOn?sBar:0)+1)%chords.length];
+ $('nowChord').textContent=c.name;$('nextChord').textContent=chords.length>1?`then ${n.name}`:'';
+ $('sBpm').textContent=bpmOf()+' BPM';
+ $('strumNote').textContent=`Strumming ${J.prog(mode,id).name} in ${N.pcName(key)} ${mode}, one chord a bar. Pick another progression or key in the Progressions tab. ↓ is a down strum, ↑ is up, • is the bass note and · is a miss, where your hand keeps moving without touching the strings.`+(pat.meter==='6/8'?' In 6/8 the tempo counts each group of three.':'');
+}
+$('pats').onclick=e=>{const b=e.target.closest('button');if(!b)return;strumStop();pat=J.PATTERNS.find(p=>p.id===b.dataset.p);raw.set('jam.pattern',pat.id);strumDraw()};
+function sClick(t,strong){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=strong?1760:1100;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(strong?0.35:0.2,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+ o.connect(g);g.connect(out);o.start(t);o.stop(t+0.06);
+}
+// one strum of the chord: down goes low to high, up goes high to low on the top four strings, B is the root in the bass
+function strumOne(c,kind,t,dur){
+ const notes=c.pcs.map(pc=>52+N.mod(pc-4,12)).concat(c.pcs.map(pc=>64+N.mod(pc-4,12))).sort((a,b)=>a-b).slice(0,6);
+ if(kind==='B'){tone(40+N.mod(c.root-4,12),t,dur,0.32);return}
+ const use=kind==='U'?notes.slice(2).reverse():notes;
+ use.forEach((m,i)=>tone(m,t+i*0.012,dur,kind==='U'?0.09:0.12));
+}
+$('strumHear').onclick=()=>{
+ strumStop();ensure();const slot=60/bpmOf()/pat.per,t0=ctx.currentTime+0.05,c=chords[0];
+ pat.slots.forEach((x,i)=>{if(x)strumOne(c,x,t0+i*slot,Math.min(0.9,slot*1.8))});
+};
+function strumSchedule(){
+ const slot=60/bpmOf()/pat.per,n=pat.slots.length;
+ while(sNext<ctx.currentTime+0.12){
+  const i=sStep%n,count=sStep<n; // the first bar is a count-in
+  if(i%pat.per===0)sClick(sNext,i===0);
+  sLights.push({t:sNext,i,bar:count?-1:Math.floor(sStep/n)-1});
+  sStep++;sNext+=slot;
+ }
+}
+function sLight(){
+ if(!sOn)return;let hit=null;while(sLights.length&&sLights[0].t<=ctx.currentTime)hit=sLights.shift();
+ if(hit){
+  document.querySelectorAll('.slot').forEach((d,j)=>d.classList.toggle('on',j===hit.i&&hit.bar>=0));
+  if(hit.bar<0){$('nowChord').textContent=String(Math.floor(hit.i/pat.per)+1);$('nextChord').textContent=`count-in, then ${chords[0].name}`}
+  else if(hit.i===0){sBar=hit.bar;const c=chords[sBar%chords.length],nx=chords[(sBar+1)%chords.length];$('nowChord').textContent=c.name;$('nextChord').textContent=chords.length>1?`then ${nx.name}`:''}
+ }
+ requestAnimationFrame(sLight);
+}
+function strumStart(){
+ stop();ensure();sOn=true;sStep=0;sBar=0;sLights=[];sNext=ctx.currentTime+0.1;
+ $('strumGo').textContent='Stop';sTimer=setInterval(strumSchedule,25);strumSchedule();requestAnimationFrame(sLight);
+}
+function strumStop(){
+ if(!sOn)return;sOn=false;clearInterval(sTimer);
+ document.querySelectorAll('.slot').forEach(d=>d.classList.remove('on'));$('strumGo').textContent='Start';strumDraw();
+}
+$('strumGo').onclick=()=>sOn?strumStop():strumStart();
+
+// ---------- chord change trainer ----------
+let pair=raw.get('jam.pair',['G','C']),picking=null,chOn=false,chT=null,chCount=0,chEnd=0;
+const bests=()=>raw.get('jam.changes',{});
+function voicing(name){
+ const p=SC.parseChord(name);if(!p)return null;
+ const v=SC.voicings(p.root,p.type,12).slice().sort((a,b)=>(a.base||0)-(b.base||0))[0];
+ return v?{v,root:p.root}:null;
+}
+function box(name){
+ const got=voicing(name);if(!got)return `<b>${name}</b>`;const {v,root}=got;
+ const start=SC.window5(v.frets),W=150,top=30,gap=26,x=i=>18+i*22.8,y=f=>top+(f-start+0.5)*gap;
+ let s=`<b>${name}</b><svg viewBox="0 0 ${W} 170" role="img" aria-label="${name} chord shape">`;
+ for(let k=0;k<=5;k++){const yy=top+k*gap;s+=`<line x1="${x(0)}" y1="${yy}" x2="${x(5)}" y2="${yy}" stroke="${k===0&&start===1?'#eef1f4':'#3a434e'}" stroke-width="${k===0&&start===1?5:1.5}"/>`}
+ for(let i=0;i<6;i++)s+=`<line x1="${x(i)}" y1="${top}" x2="${x(i)}" y2="${top+5*gap}" stroke="#7d8794" stroke-width="${1.2+(5-i)*0.25}"/>`;
+ if(start>1)s+=`<text x="${x(5)+8}" y="${y(start)+5}" fill="#7d8794" font-size="13" font-family="Inter">${start}fr</text>`;
+ v.frets.forEach((f,i)=>{
+  if(f==null){s+=`<text x="${x(i)}" y="${top-9}" text-anchor="middle" fill="#7d8794" font-size="14" font-family="Inter">✕</text>`;return}
+  if(f===0){s+=`<circle cx="${x(i)}" cy="${top-13}" r="5.5" fill="none" stroke="#eef1f4" stroke-width="1.8"/>`;return}
+  s+=`<circle cx="${x(i)}" cy="${y(f)}" r="9" fill="${SC.mod(SC.OPEN[i]+f-root,12)===0?'#ff8a3d':'#eef1f4'}"/>`;
+ });
+ return s+'</svg>';
+}
+function changesDraw(){
+ const b=bests();
+ $('pairs').innerHTML=J.PAIRS.map(p=>`<button data-a="${p[0]}" data-b="${p[1]}" aria-pressed="${J.pairKey(...p)===J.pairKey(...pair)}">${p[0]} – ${p[1]}${b[J.pairKey(...p)]?` · ${b[J.pairKey(...p)]}`:''}</button>`).join('');
+ const uniq=[...new Set(chords.map(c=>c.name))];
+ $('fromProgLabel').textContent=`From ${J.prog(mode,id).name} in ${N.pcName(key)}: tap two`;
+ $('fromProg').innerHTML=uniq.map(n=>`<button data-c="${n}" class="${picking===n?'a':''}">${n}</button>`).join('');
+ if(!chOn){$('chA').innerHTML=box(pair[0]);$('chB').innerHTML=box(pair[1]);$('chA').classList.remove('on');$('chB').classList.remove('on')}
+ const best=b[J.pairKey(...pair)];
+ $('chBest').textContent=best?`Your best for ${pair[0]} and ${pair[1]}: ${best} changes in a minute.`:`No score yet for ${pair[0]} and ${pair[1]}.`;
+ if(!chOn){$('chTimer').textContent='1:00';$('changed').textContent='Start the minute'}
+}
+function setPair(a,b){chStop();pair=[a,b];raw.set('jam.pair',pair);picking=null;changesDraw()}
+$('pairs').onclick=e=>{const b=e.target.closest('button');if(b)setPair(b.dataset.a,b.dataset.b)};
+$('fromProg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;
+ if(!picking){picking=c;changesDraw();return}
+ if(c===picking){picking=null;changesDraw();return}
+ setPair(picking,c)};
+function chShow(){const onA=chCount%2===0;$('chA').classList.toggle('on',onA);$('chB').classList.toggle('on',!onA)}
+$('changed').onclick=()=>{
+ if(!chOn){
+  ensure();chOn=true;chCount=0;let n=3;$('changed').textContent='Get ready';$('changed').disabled=true;
+  const tick=()=>{if(!chOn)return;if(n>0){$('chTimer').textContent=String(n);sClick(ctx.currentTime+0.01,n===3);n--;chT=setTimeout(tick,1000);return}
+   $('changed').disabled=false;$('changed').textContent='Changed';chEnd=performance.now()+60000;chShow();sClick(ctx.currentTime+0.01,true);
+   chT=setInterval(()=>{const left=Math.max(0,Math.ceil((chEnd-performance.now())/1000));$('chTimer').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} · ${chCount}`;if(!left)chFinish()},100)};
+  tick();return;
+ }
+ if($('changed').disabled)return;
+ chCount++;chShow();
+};
+function chFinish(){
+ clearInterval(chT);chOn=false;const k=J.pairKey(...pair),b=bests(),old=b[k]||0,top=chCount>old;
+ if(top){b[k]=chCount;raw.set('jam.changes',b)}
+ $('chA').classList.remove('on');$('chB').classList.remove('on');$('changed').textContent='Go again';
+ $('chTimer').textContent=`${chCount} changes`;
+ $('chBest').textContent=top?(old?`New best for ${pair[0]} and ${pair[1]}. The old one was ${old}.`:`Your first score for ${pair[0]} and ${pair[1]}.`):`Your best for ${pair[0]} and ${pair[1]} is ${old}.`;
+ ensure();sClick(ctx.currentTime+0.01,true);sClick(ctx.currentTime+0.2,true);
+ $('pairs').querySelectorAll('button').forEach(x=>{const kk=J.pairKey(x.dataset.a,x.dataset.b);x.textContent=`${x.dataset.a} – ${x.dataset.b}${bests()[kk]?` · ${bests()[kk]}`:''}`});
+}
+function chStop(){if(!chOn)return;chOn=false;clearTimeout(chT);clearInterval(chT);$('changed').disabled=false;changesDraw()}
 
 // #7:major:1-5-6-4 opens G major, I–V–vi–IV
 function fromHash(){
- const m=decodeURIComponent(location.hash.slice(1)).match(/^(\d+):(major|minor):([\w-]+)$/);
+ const h=decodeURIComponent(location.hash.slice(1));
+ // #strum, #changes, or #changes:G:C (Chord Library opens this with a chord and a partner)
+ const t=h.match(/^(strum|changes)(?::([^:]+):([^:]+))?$/);
+ if(t){if(t[2]&&SC.parseChord(t[2])&&SC.parseChord(t[3])){pair=[t[2],t[3]];raw.set('jam.pair',pair)}go();setTab(t[1]);return true}
+ const m=h.match(/^(\d+):(major|minor):([\w-]+)$/);
  if(!m||+m[1]>11||!J.prog(m[2],m[3]))return false;
- key=+m[1];mode=m[2];id=m[3];sel=0;go();return true;
+ key=+m[1];mode=m[2];id=m[3];sel=0;go();setTab('prog');return true;
 }
 addEventListener('hashchange',fromHash);
-if(!fromHash())go();
+if(!fromHash()){go();setTab(tab)}
 }
 </script>
 </body>

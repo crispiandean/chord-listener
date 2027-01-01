@@ -54,6 +54,38 @@ h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;marg
 .tool .go{margin-left:auto;color:var(--warm);font-size:28px;line-height:1}
 .soon{opacity:.55;border-style:dashed}
 .note{color:var(--dim);font-size:14px;margin:18px 2px 0}
+/* today's practice */
+#practice{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px 12px;margin-bottom:12px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph h2{font:700 26px/1 "Barlow Condensed",Inter,sans-serif;margin:0;letter-spacing:.02em}
+.plen{display:flex;gap:4px}.plen button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600;cursor:pointer}
+.plen button[aria-pressed="true"]{background:var(--warm);border-color:var(--warm);color:#140a02}
+#pStats{color:var(--dim);font-size:14px;margin-top:6px}#pStats b{color:var(--ink)}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 4px;align-items:end;height:46px}
+#week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:11px;color:var(--dim)}
+#week i{display:block;width:100%;max-width:26px;border-radius:5px;background:var(--line);min-height:4px}
+#week .has i{background:var(--ok)}#week .today{color:var(--ink);font-weight:700}
+#pSteps{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+#pSteps li{display:flex;justify-content:space-between;gap:10px;padding:5px 2px;border-bottom:1px solid var(--line);font-size:15px}
+#pSteps li:last-child{border-bottom:0}
+#pSteps li span{color:var(--dim);font-variant-numeric:tabular-nums}
+#pSteps li.done{color:var(--dim)}#pSteps li.done b::before{content:"✓ ";color:var(--ok)}
+#pSteps li.now b{color:var(--warm)}
+#pSteps b{font-weight:600}
+.pgo{width:100%;min-height:52px;margin-top:10px;border-radius:999px;border:1px solid var(--warm);background:var(--warm);color:#140a02;font-weight:700;font-size:18px;cursor:pointer}
+.plinks{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--dim)}
+.plink{background:none;border:0;color:var(--dim);text-decoration:underline;padding:6px 0;cursor:pointer;font-size:13px}
+#carry{width:100%;min-height:48px;border-radius:16px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;margin-bottom:6px}
+.grp{font:700 22px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.03em;margin:18px 2px 8px;display:flex;align-items:baseline;gap:10px}
+.grp small{font:400 13px Inter,sans-serif;color:var(--dim);letter-spacing:0}
+/* the practice bar, above a tool while a routine runs */
+#pbar{display:none;align-items:center;gap:8px;max-width:560px;margin:6px auto 0;padding:6px 6px 6px 12px;border-radius:14px;background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.45);font-size:14px}
+body.practising #pbar{display:flex}
+#pbar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pbar .t b{font-variant-numeric:tabular-nums}
+#pbar button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer;flex:none}
+#pbar #pbDone{background:var(--warm);border-color:var(--warm);color:#140a02}
+#pbar.up{border-color:var(--ok);background:rgba(62,224,122,.12)}
 @media (min-width:700px){.tools{grid-template-columns:1fr 1fr}}
 /* phone: two tiles across so every tool fits on one screen */
 @media (max-width:699px){
@@ -67,8 +99,7 @@ h1{font:700 52px/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;marg
  .tool b{font-size:23px}
  .tool span{font-size:13px;line-height:1.3;margin-top:3px}
  .tool .go{display:none}
- .soon{grid-column:span 2;flex-direction:row;align-items:center;padding:10px 14px}
- .soon .ic{width:36px;height:36px}.soon b{font-size:20px}
+ .tools>:last-child:nth-child(odd){grid-column:span 2}
  .note{font-size:13px;margin-top:14px}
 }
 /* tools */
@@ -84,6 +115,7 @@ body.home .microw{margin-top:0;justify-content:flex-end}
 <body class="home">
 <div id="bar">
  <nav id="head" class="gb-head" aria-label="Gig Bag tools"></nav>
+ <div id="pbar" role="status"><span class="t" id="pbText"></span><button id="pbDone">Done</button><button id="pbStop" aria-label="Stop practising">Stop</button></div>
  <div class="microw"><button id="mic" aria-live="polite"><span class="led"></span><span id="micTxt">Mic off · tap to turn on</span></button></div>
 </div>
 
@@ -91,23 +123,28 @@ body.home .microw{margin-top:0;justify-content:flex-end}
  <main>
   <div class="brand"><img src="apple-touch-icon.png" alt=""><h1>Gig Bag</h1></div>
   <p class="sub">Your music tools for gigs and practice.</p>
-  <nav class="tools" aria-label="Tools">
+  <section id="practice" aria-labelledby="pTitle">
+   <div class="ph"><h2 id="pTitle">Today's practice</h2><div class="plen" role="group" aria-label="How long"><button data-len="15">15 min</button><button data-len="20">20 min</button></div></div>
+   <div id="pStats"></div>
+   <div id="week" aria-hidden="true"></div>
+   <ol id="pSteps"></ol>
+   <button id="pGo" class="pgo">Start</button>
+   <div class="plinks"><button id="pFret" class="plink">Fretboard progress</button><span id="pOnly">Kept on this device</span></div>
+  </section>
+  <button id="carry" hidden></button>
+  <h2 class="grp">Tune<small>Tune up and work out songs</small></h2>
+  <nav class="tools" aria-label="Tune">
    <a class="tool" href="#tuner" data-tool="tuner">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-6"/></svg></div>
     <div><b>Tuner</b><span>Tune your guitar or bass</span></div><div class="go">›</div>
-   </a>
-   <a class="tool" href="#harmony" data-tool="harmony">
-    <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
-    <div><b>Harmony</b><span>Practise a third above or below</span></div><div class="go">›</div>
-   </a>
-   <a class="tool" href="#ear" data-tool="ear">
-    <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 0 1 4 0"/></svg></div>
-    <div><b>Ear Trainer</b><span>Find and sing your third</span></div><div class="go">›</div>
    </a>
    <a class="tool" href="#chords" data-tool="chords">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/></svg></div>
     <div><b>Chord Detector</b><span>Hear the chords in a song</span></div><div class="go">›</div>
    </a>
+  </nav>
+  <h2 class="grp">Learn<small>Chords, scales, the neck and your ear</small></h2>
+  <nav class="tools" aria-label="Learn">
    <a class="tool" href="#shapes" data-tool="shapes">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3v18M10 3v18M14 3v18M18 3v18M6 7h12M6 11h12M6 15h12"/><circle cx="10" cy="9" r="1.6"/><circle cx="14" cy="13" r="1.6"/></svg></div>
     <div><b>Chord Library</b><span>Every chord, in shapes up the neck</span></div><div class="go">›</div>
@@ -120,24 +157,35 @@ body.home .microw{margin-top:0;justify-content:flex-end}
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M8 4v16M15 4v16"/><circle cx="11.5" cy="12" r="1.8"/></svg></div>
     <div><b>Fretboard Trainer</b><span>Name a shape, learn the neck</span></div><div class="go">›</div>
    </a>
+   <a class="tool" href="#ear" data-tool="ear">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 0 1 4 0"/></svg></div>
+    <div><b>Ear Trainer</b><span>Find and sing your third</span></div><div class="go">›</div>
+   </a>
+   <a class="tool" href="#harmony" data-tool="harmony">
+    <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></div>
+    <div><b>Harmony</b><span>Practise a third above or below</span></div><div class="go">›</div>
+   </a>
+  </nav>
+  <h2 class="grp">Play<small>Keep time and play along</small></h2>
+  <nav class="tools" aria-label="Play">
+   <a class="tool" href="#jam" data-tool="jam">
+    <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="4" height="14" rx="1"/><rect x="10" y="5" width="4" height="14" rx="1"/><rect x="17" y="5" width="4" height="14" rx="1"/></svg></div>
+    <div><b>Jam</b><span>Progressions, strumming and chord changes</span></div><div class="go">›</div>
+   </a>
    <a class="tool" href="#metronome" data-tool="metronome">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 3h6l3.5 18h-13z"/><path d="M12 15l5-9"/></svg></div>
-    <div><b>Metronome</b><span>Keep time, with tap tempo</span></div><div class="go">›</div>
+    <div><b>Metronome</b><span>Keep time, build speed, check your timing</span></div><div class="go">›</div>
    </a>
    <a class="tool" href="#looper" data-tool="looper">
     <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4"/><path d="M20 12a8 8 0 0 1-14 5.3"/><path d="M6 21v-4h4"/></svg></div>
     <div><b>Looper</b><span>Record a part and play over it</span></div><div class="go">›</div>
-   </a>
-   <a class="tool" href="#jam" data-tool="jam">
-    <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="4" height="14" rx="1"/><rect x="10" y="5" width="4" height="14" rx="1"/><rect x="17" y="5" width="4" height="14" rx="1"/></svg></div>
-    <div><b>Jam</b><span>Common chord progressions in any key</span></div><div class="go">›</div>
    </a>
    <div class="tool soon" aria-disabled="true">
     <div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
     <div><b>Song Finder</b><span>Coming in a later stage</span></div>
    </div>
   </nav>
-  <p class="note">The mic is asked for once each time you open Gig Bag and stays on while you switch tools. The button at the top shows when it's listening. Tap it to turn the mic off.</p>
+  <p class="note">The mic is asked for once each time you open Gig Bag and stays on while you switch tools. The bar at the top shows the tools in the group you're in, with the house button to come back here. The button at the top shows when it's listening. Tap it to turn the mic off.</p>
   <p class="note">To keep Gig Bag on your home screen, open this page in Safari, tap Share, then Add to Home Screen.</p>
  </main>
 </div>
@@ -230,11 +278,12 @@ addEventListener('resize',layout);
 function show(hash){
  const m=MODES.find(x=>x.hash===hash);
  if(!m){
-  document.body.className='home';document.title='Gig Bag';
+  document.body.classList.add('home');document.body.classList.remove('inTool');document.title='Gig Bag';
   Object.values(frames).forEach(f=>f.classList.remove('show'));
-  layout();return;
+  homeDraw();layout();return;
  }
- document.body.className='inTool';document.title='Gig Bag · '+m.label;
+ document.body.classList.add('inTool');document.body.classList.remove('home');document.title='Gig Bag · '+m.label;
+ try{localStorage.setItem('gigbag.last',JSON.stringify(m.hash))}catch(e){}
  $('head').innerHTML=GB.headHTML(m.id,true);
  if(!frames[m.hash]){
   const f=document.createElement('iframe');
@@ -260,6 +309,76 @@ window.GigBagOpen=(hash,arg)=>{
  location.hash='#'+hash;
 };
 const pendingArg={};
+// ---------- today's practice ----------
+// a 15 or 20 minute routine from the tools; minutes per day and a streak, kept on this device
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function routine(len,d=new Date()){
+ const odd=Math.floor(d.getTime()/864e5)%2===1,m=len===15?[1,3,3,3,3,2]:[1,4,4,4,4,3];
+ return [
+  {tool:'tuner',label:'Tune up',min:m[0]},
+  {tool:'fretboard',arg:'path',label:'Fretboard: step by step',min:m[1]},
+  {tool:'jam',arg:'changes',label:'Chord changes',min:m[2]},
+  odd?{tool:'metronome',arg:'speed',label:'Speed builder',min:m[3]}:{tool:'jam',arg:'strum',label:'Strumming',min:m[3]},
+  {tool:'scales',label:'Scales with Play along',min:m[4]},
+  odd?{tool:'harmony',label:'Harmony',min:m[5]}:{tool:'ear',label:'Ear Trainer',min:m[5]}
+ ];
+}
+const logAll=()=>ls.get('gigbag.log',{});
+function logAdd(mins){const l=logAll(),k=dayKey();l[k]=Math.round(((l[k]||0)+mins)*10)/10;Object.keys(l).sort().slice(0,-400).forEach(x=>delete l[x]);ls.set('gigbag.log',l)}
+function streak(){const l=logAll();let d=new Date(),n=0;if(!(l[dayKey(d)]>0))d.setDate(d.getDate()-1);while(l[dayKey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
+// the run: which step, when it started, and which day it's for
+let pr=ls.get('gigbag.practice',null);if(pr&&pr.day!==dayKey())pr=null;
+const prLen=()=>ls.get('gigbag.plen',20);
+function homeDraw(){
+ const len=prLen(),steps=routine(len),today=logAll()[dayKey()]||0,st=streak();
+ document.querySelectorAll('[data-len]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.len===len)));
+ $('pStats').innerHTML=`<b>${Math.round(today)} min</b> today · <b>${st}</b>-day streak`;
+ const l=logAll(),days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ $('week').innerHTML=days.map((d,i)=>{const v=l[dayKey(d)]||0;return `<div class="${v>0?'has':''}${i===6?' today':''}"><i style="height:${Math.max(4,Math.min(30,v/20*30))}px"></i>${'SMTWTFS'[d.getDay()]}</div>`}).join('');
+ $('pSteps').innerHTML=steps.map((x,i)=>`<li class="${pr&&i<pr.i?'done':pr&&i===pr.i?'now':''}"><b>${x.label}</b><span>${x.min} min</span></li>`).join('');
+ const finished=pr&&pr.i>=steps.length;
+ $('pGo').textContent=finished?'Done for today. Go again?':pr?`Carry on: ${steps[pr.i].label}`:`Start ${len} minutes`;
+ const last=ls.get('gigbag.last',null)||null,lm=MODES.find(x=>x.hash===last);
+ $('carry').hidden=!lm;if(lm)$('carry').textContent=`Carry on with ${lm.label}`;
+}
+document.querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{if(pr&&pr.i<routine(prLen()).length)return;ls.set('gigbag.plen',+b.dataset.len);homeDraw()});
+$('carry').onclick=()=>{const last=ls.get('gigbag.last',null);if(last)location.hash='#'+last};
+$('pFret').onclick=()=>window.GigBagOpen('fretboard','progress');
+function openStep(){
+ const x=routine(pr.len)[pr.i];pr.start=Date.now();ls.set('gigbag.practice',pr);
+ document.body.classList.add('practising');
+ const m=MODES.find(y=>y.hash===x.tool);if(m&&m.mic&&!live())GigBagMic.get().catch(()=>{});
+ if(x.arg)window.GigBagOpen(x.tool,x.arg);else location.hash='#'+x.tool;
+ barTick();
+}
+$('pGo').onclick=()=>{
+ const steps=routine(prLen());
+ if(!pr||pr.i>=steps.length)pr={day:dayKey(),len:prLen(),i:0,start:Date.now()};
+ openStep();
+};
+let barT=null,chimed=false;
+function barTick(){
+ clearInterval(barT);
+ if(!pr||pr.i>=routine(pr.len).length){document.body.classList.remove('practising');layout();return}
+ const x=routine(pr.len)[pr.i],n=routine(pr.len).length;
+ const draw=()=>{const left=Math.round(x.min*60-(Date.now()-pr.start)/1000),up=left<=0,t=Math.abs(left);
+  $('pbText').innerHTML=`Practice ${pr.i+1} of ${n} · ${x.label} · <b>${up?'time\u2019s up':`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}</b>`;
+  $('pbar').classList.toggle('up',up);$('pbDone').textContent=pr.i+1<n?'Next':'Finish';
+  if(up&&!chimed){chimed=true;chime()}};
+ chimed=false;draw();barT=setInterval(draw,1000);layout();
+}
+function chime(){try{wakeCtx();if(!ctx)return;const t=ctx.currentTime+0.02;[880,1320].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0.0001,t+i*0.18);g.gain.exponentialRampToValueAtTime(0.25,t+i*0.18+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.18+0.5);o.connect(g);g.connect(ctx.destination);o.start(t+i*0.18);o.stop(t+i*0.18+0.55)})}catch(e){}}
+// minutes count as the time on each step, up to half as long again as its plan
+function stepMinutes(){const x=routine(pr.len)[pr.i];return Math.min(x.min*1.5,(Date.now()-pr.start)/60000)}
+$('pbDone').onclick=()=>{
+ logAdd(stepMinutes());pr.i++;ls.set('gigbag.practice',pr);
+ if(pr.i>=routine(pr.len).length){clearInterval(barT);document.body.classList.remove('practising');location.hash='';homeDraw();layout();return}
+ openStep();
+};
+$('pbStop').onclick=()=>{logAdd(stepMinutes());ls.set('gigbag.practice',pr);clearInterval(barT);document.body.classList.remove('practising');location.hash='';homeDraw();layout()};
+if(pr&&pr.i<routine(pr.len).length&&location.hash.slice(1)===routine(pr.len)[pr.i].tool){document.body.classList.add('practising');barTick()}
+
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));showMic();
 }

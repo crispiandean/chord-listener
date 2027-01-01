@@ -36,7 +36,7 @@ h2{font:700 56px/1 "Barlow Condensed",sans-serif;margin:16px 0 2px}
 .card .sub{color:var(--dim);font-size:13px;text-align:center}
 .card button{margin-top:8px;min-height:38px;font-size:14px;width:100%}
 .note{color:var(--dim);font-size:14px;margin-top:18px}
-#cgOpen{width:100%;margin-top:10px;font-weight:600}
+#cgOpen,#jamCh{width:100%;margin-top:10px;font-weight:600}
 #cg{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin-top:12px}
 #cg h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:2px 0 4px}
 #cgList{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -12px 0;padding:2px 12px}
@@ -64,6 +64,7 @@ h2{font:700 56px/1 "Barlow Condensed",sans-serif;margin:16px 0 2px}
  <h2 id="title">C</h2>
  <div id="info"></div>
  <button id="cgOpen" hidden></button>
+ <button id="jamCh"></button>
  <div id="cg" hidden>
   <h3 id="cgTitle"></h3>
   <div class="small" id="cgSub" style="color:var(--dim);font-size:14px"></div>
@@ -125,12 +126,17 @@ function go(){
   return `<div class="card">${diagram(v)}<div class="nm">${v.shape}</div><div class="sub">${pos===0||v.frets.includes(0)&&pos<=4?'Open position':'From fret '+pos}</div><button data-k="${k}">Play</button>${letter?`<button data-cgl="${letter}" data-lo="${pos}">See in CAGED</button>`:''}</div>`}).join('');
  $('cards').onclick=e=>{const b=e.target.closest('button[data-k]');if(b)strum(vs[+b.dataset.k].frets);
   const c=e.target.closest('button[data-cgl]');if(c){const pl=CG.places(root,17);cgSel=pl.findIndex(p=>p.letter===c.dataset.cgl&&Math.abs(p.lo-+c.dataset.lo)<=1);if(cgSel<0)cgSel=pl.findIndex(p=>p.letter===c.dataset.cgl);cgOn=true;go();$('cg').scrollIntoView({behavior:'smooth',block:'start'})}};
+ // a common change to practise: the chord a fourth up, like G to C or Em to Am
+ const minorish=/^m(?!aj)/.test(type),partner=S.pcName(root+5)+(minorish?'m':'');$('jamCh').dataset.pair=name().split('/')[0]+':'+partner;
+ $('jamCh').textContent=`Practise changing ${name().split('/')[0]} to ${partner}`;
  $('cgOpen').hidden=!major;$('cgOpen').textContent=cgOn?'Hide the CAGED shapes':`See all five CAGED shapes of ${name()}`;
  $('cg').hidden=!(major&&cgOn);if(major&&cgOn)caged();
  const h='#'+encodeURIComponent(name()+(bass!=null?'/'+S.pcName(bass):'')+(major&&cgOn?':caged'+(cgSel>=0?':'+cgSel:''):''));
  if(location.hash!==h)history.replaceState(null,'',h);
 }
 $('cgOpen').onclick=()=>{cgOn=!cgOn;go()};
+$('jamCh').onclick=()=>{const arg='changes:'+$('jamCh').dataset.pair,G=window.GigBag;
+ if(G&&G.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('jam',arg);else location.href=(G?G.root:'../')+'jam/#'+encodeURIComponent(arg)};
 // the five shapes of a major chord on one neck, coloured by shape
 function caged(){
  const pl=CG.places(root,17),frets=17,own={};

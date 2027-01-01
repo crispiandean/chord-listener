@@ -48,6 +48,24 @@
   const prog = (mode, id) => PROGS[mode].find(p => p.id === id);
   const spell = (keyPc, mode, p) => p.bars.map(b => chord(keyPc, mode, b));
 
-  const api = { Q, MAJOR, MINOR, PROGS, IN_KEY, chord, prog, spell };
+  // ---------- strumming ----------
+  // slots: one per eighth note (D down, U up, B a bass note, '' a miss); per: slots to a click
+  const PATTERNS = [
+    { id: 'downs', name: 'All downs', meter: '4/4', per: 2, slots: ['D', '', 'D', '', 'D', '', 'D', ''], about: 'One down strum on each beat. Start here.' },
+    { id: 'eighths', name: 'Down-up eighths', meter: '4/4', per: 2, slots: ['D', 'U', 'D', 'U', 'D', 'U', 'D', 'U'], about: 'Down on the beat, up on the and. Keep your hand moving even when it misses.' },
+    { id: 'faithful', name: 'Old faithful', meter: '4/4', per: 2, slots: ['D', '', 'D', 'U', '', 'U', 'D', 'U'], about: 'Down, down up, up down up: the pop and folk favourite.' },
+    { id: 'push', name: 'Rock push', meter: '4/4', per: 2, slots: ['D', '', 'D', 'U', 'D', '', 'D', 'U'], about: 'Down, down up, down, down up.' },
+    { id: 'offbeat', name: 'Offbeat', meter: '4/4', per: 2, slots: ['', 'U', '', 'U', '', 'U', '', 'U'], about: 'Short up strums on the ands only, for reggae and ska.' },
+    { id: 'boom', name: 'Boom-chick', meter: '4/4', per: 2, slots: ['B', '', 'D', '', 'B', '', 'D', ''], about: 'The root note on the bass string, then a strum. Country style.' },
+    { id: 'waltz', name: 'Waltz', meter: '3/4', per: 2, slots: ['D', '', 'D', 'U', 'D', 'U'], about: 'Three beats to a bar: down, down up, down up.' },
+    { id: 'six8', name: '6/8 ballad', meter: '6/8', per: 3, slots: ['D', 'D', 'U', 'D', 'D', 'U'], about: 'Six to a bar in two groups of three. The click is on 1 and 4.' }
+  ];
+  const counts = p => p.meter === '6/8' ? ['1', '2', '3', '4', '5', '6'] : p.slots.map((_, i) => (i % 2 ? '&' : String(i / 2 + 1)));
+
+  // ---------- chord changes ----------
+  const PAIRS = [['G', 'C'], ['C', 'D'], ['G', 'D'], ['Em', 'Am'], ['A', 'D'], ['E', 'A'], ['D', 'G'], ['C', 'Am'], ['Am', 'Dm'], ['E', 'Am']];
+  const pairKey = (a, b) => [a, b].sort().join('~');
+
+  const api = { Q, MAJOR, MINOR, PROGS, IN_KEY, chord, prog, spell, PATTERNS, counts, PAIRS, pairKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.JM = api;
 })(typeof window !== 'undefined' ? window : this);

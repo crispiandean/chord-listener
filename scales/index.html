@@ -59,7 +59,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
 .tempo input{flex:1;accent-color:var(--warm)}
 .tempo output{min-width:74px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-#lib{width:100%;margin-top:10px}
+#lib,#speed{width:100%;margin-top:10px}
 .note{color:var(--dim);font-size:14px;margin-top:16px}
 [hidden]{display:none!important}
 </style>
@@ -94,6 +94,7 @@ h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:14px 0 2px}
   <button id="click" aria-pressed="true">Click</button>
  </div>
  <button id="lib" hidden></button>
+ <button id="speed">Build speed on this</button>
  <button id="caged" hidden></button>
  <p class="note">Orange is the root note. The low string is at the bottom, like tab. Position 1 starts on the root on the low string. CAGED shapes show the scale around each of the five chord shapes (C, A, G, E and D), which follow each other in that order up the neck. For the major sounds the chord notes are ringed. Minor scales use the shapes of their relative major, which has the same notes: C minor uses E♭ major's. Play along counts you in, goes up and back down, then loops. It shares its tempo with the Metronome.</p>
 </main>
@@ -197,6 +198,11 @@ $('caged').onclick=()=>{
  else location.href=window.GigBag.root+'shapes/#'+encodeURIComponent(arg);
 };
 $('box').onclick=e=>{const bd=e.target.closest('.band');if(bd){pos=+bd.dataset.n;go();return}const d=e.target.closest('.dot');if(d&&!on){ensure();tone(N.INST[inst].open[+d.dataset.s]+ +d.dataset.f,ctx.currentTime+0.02,0.9)}};
+$('speed').onclick=()=>{
+ stop();const arg='speed:'+N.fullName(key,N.byId(type))+(pos&&cur?` ${cur.letter?cur.letter+' shape':'position '+pos}`:'');
+ if(window.GigBag.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('metronome',arg);
+ else location.href=window.GigBag.root+'metronome/#'+encodeURIComponent(arg);
+};
 $('lib').onclick=()=>{
  stop();const c=$('lib').dataset.c;
  if(window.GigBag.embedded&&window.parent.GigBagOpen)window.parent.GigBagOpen('shapes',c);
